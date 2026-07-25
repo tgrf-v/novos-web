@@ -437,7 +437,53 @@
                             </div>
                             <template x-for="(item, index) in cartItems" :key="item.id">
                                 <div>
-                                    <div class="grid grid-cols-[40px_60px_1fr_100px_120px_80px_72px] md:grid-cols-[40px_60px_1fr_100px_120px_80px_72px] gap-4 items-center px-4 py-4 hover:bg-gray-50 rounded-xl transition-colors border-b border-gray-100 last:border-0">
+                                    {{-- Mobile Item Row --}}
+                                    <div class="block md:hidden p-4 hover:bg-gray-50 rounded-xl transition-colors border-b border-gray-100">
+                                        <div class="flex items-start gap-3">
+                                            <input type="checkbox" :checked="item.is_selected" @change="toggleSelect(item)"
+                                                class="w-4 h-4 mt-1 rounded border-gray-300 text-[#1a237e] accent-[#1a237e] cursor-pointer shrink-0">
+                                            <div class="w-14 h-14 rounded-lg bg-gray-100 overflow-hidden shrink-0">
+                                                <template x-if="item.design_data">
+                                                    <div class="w-full h-full bg-gradient-to-br from-[#1a237e] to-blue-400 flex items-center justify-center text-white text-xs font-bold">Custom</div>
+                                                </template>
+                                                <template x-if="!item.design_data">
+                                                    <img :src="item.product?.image ? '/storage/' + item.product.image : '/images/placeholder.png'" 
+                                                         :alt="item.product?.name" class="w-full h-full object-cover">
+                                                </template>
+                                            </div>
+                                            <div class="flex-1 min-w-0">
+                                                <template x-if="item.design_data">
+                                                    <div>
+                                                        <p class="text-sm font-semibold text-gray-900 truncate" x-text="'Custom: ' + (item.design_data.team_name || 'Pesanan')"></p>
+                                                        <p class="text-xs text-gray-400 truncate mt-0.5" x-text="getMajoritySpec(item).bahan + ' | ' + getMajoritySpec(item).kerah"></p>
+                                                        <div class="flex items-center gap-2 mt-1.5">
+                                                            <span class="text-xs font-bold text-[#1a237e]" x-text="'Rp ' + parseInt(item.design_data.estimasi_total || 0).toLocaleString('id-ID')"></span>
+                                                            <span class="text-xs text-gray-500">• <span x-text="item.qty + ' pcs'"></span></span>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                                <template x-if="!item.design_data">
+                                                    <div>
+                                                        <p class="text-sm font-semibold text-gray-900 truncate" x-text="item.product?.name || 'Produk'"></p>
+                                                        <p class="text-xs text-gray-400 truncate mt-0.5" x-text="'Ukuran: ' + item.size + (item.product?.category?.name ? ' | ' + item.product.category.name : '')"></p>
+                                                        <div class="flex items-center gap-2 mt-1.5">
+                                                            <span class="text-xs font-bold text-[#1a237e]" x-text="'Rp ' + parseInt(item.product?.price || 0).toLocaleString('id-ID')"></span>
+                                                            <span class="text-xs text-gray-500">• <span x-text="item.qty + ' pcs'"></span></span>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                            <div class="flex flex-col items-end justify-between shrink-0 self-stretch gap-2">
+                                                <button @click="deleteCartItem(item, index)" class="p-1 text-gray-300 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50">
+                                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                                                </button>
+                                                <button @click="toggleDetail(item)" class="underline text-gray-600 rounded-lg text-xs font-bold hover:text-gray-900 transition-colors" x-text="expandedItemId === item.id ? 'Tutup' : 'Detail'"></button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- Desktop Item Row --}}
+                                    <div class="hidden md:grid grid-cols-[40px_60px_1fr_100px_120px_80px_72px] gap-4 items-center px-4 py-4 hover:bg-gray-50 rounded-xl transition-colors border-b border-gray-100 last:border-0">
                                         <div>
                                             <input type="checkbox" :checked="item.is_selected" @change="toggleSelect(item)"
                                                 class="w-4 h-4 rounded border-gray-300 text-[#1a237e] accent-[#1a237e] cursor-pointer">
@@ -764,8 +810,8 @@
                         </div>
                     </template>
 
-                    <div x-show="cartItems.length > 0" class="flex items-center justify-between pt-6 border-t border-gray-100 mt-4">
-                        <div class="flex items-center gap-4">
+                    <div x-show="cartItems.length > 0" class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-6 border-t border-gray-100 mt-4">
+                        <div class="flex items-center justify-between sm:justify-start gap-4">
                             <label class="flex items-center gap-2 cursor-pointer">
                                 <input type="checkbox" @change="toggleSelectAll($event.target.checked)" 
                                     class="w-4 h-4 rounded border-gray-300 text-[#1a237e] accent-[#1a237e] cursor-pointer">
@@ -776,13 +822,13 @@
                                 Hapus Terpilih
                             </button>
                         </div>
-                        <div class="flex items-center gap-4">
-                            <div class="text-right">
+                        <div class="flex items-center justify-between sm:justify-end gap-4 border-t sm:border-t-0 pt-3 sm:pt-0 border-gray-100">
+                            <div class="text-left sm:text-right">
                                 <p class="text-xs text-gray-400">Total</p>
-                                <p class="text-lg font-bold text-[#1a237e]" x-text="formatRupiah(cartTotalSelected)"></p>
+                                <p class="text-base sm:text-lg font-bold text-[#1a237e]" x-text="formatRupiah(cartTotalSelected)"></p>
                             </div>
                             <button @click="checkoutFromCartMultiple()" 
-                               class="px-6 py-2.5 bg-[#1a237e] text-white rounded-lg text-sm font-semibold hover:bg-[#283593] transition-colors flex items-center gap-2">
+                               class="px-5 sm:px-6 py-2.5 bg-[#1a237e] text-white rounded-lg text-sm font-semibold hover:bg-[#283593] transition-colors flex items-center gap-2">
                                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
                                 Pesan Sekarang
                             </button>
