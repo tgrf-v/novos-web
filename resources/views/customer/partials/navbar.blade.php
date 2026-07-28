@@ -2,7 +2,7 @@
 {{-- NAVBAR CUSTOMER --}}
 {{-- ============================================================ --}}
 <div x-data="{ mobileOpen: false, lastScroll: 0, hidden: false }"
-     @scroll.window="let y = window.scrollY; if (y > lastScroll && y > 80) { hidden = true } else if (y < lastScroll) { hidden = false }; lastScroll = y">
+     @scroll.window="if (!mobileOpen) { let y = window.scrollY; if (y > lastScroll && y > 80) { hidden = true } else if (y < lastScroll) { hidden = false }; lastScroll = y }">
 <nav :class="hidden ? '-translate-y-full' : 'translate-y-0'"
      class="fixed top-0 left-1/2 -translate-x-1/2 w-full h-16 bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)] z-50 transition-transform duration-300">
     <div class="max-w-[1200px] mx-auto px-6 h-full flex items-center justify-between">
@@ -90,9 +90,9 @@
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="opacity-100 translate-y-0"
                          x-transition:leave-end="opacity-0 translate-y-1"
-                         class="absolute left-1/2 -translate-x-1/2 top-full w-80 z-[70]">
-                        <div class="h-2"></div>
-                        <div class="bg-white border border-gray-100 rounded-xl shadow-lg py-2">
+                         class="fixed md:absolute right-4 md:right-auto md:left-1/2 md:-translate-x-1/2 top-16 md:top-full w-[calc(100vw-2rem)] sm:w-80 max-w-sm z-[70]">
+                        <div class="h-2 hidden md:block"></div>
+                        <div class="bg-white border border-gray-100 rounded-xl shadow-lg py-2 mt-2 md:mt-0">
                         <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
                             <h3 class="font-semibold text-gray-900 text-sm">Notifikasi</h3>
                             <button @click="markAllRead" class="text-xs text-blue-600 hover:underline">Tandai semua dibaca</button>
@@ -120,7 +120,7 @@
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <p class="text-sm font-medium text-gray-900" x-text="notif.title"></p>
-                                        <p class="text-xs text-gray-500 mt-0.5" x-text="notif.message"></p>
+                                        <p class="text-xs text-gray-500 mt-0.5" x-html="notif.message"></p>
                                         <p class="text-[11px] text-gray-400 mt-1" x-text="formatDate(notif.created_at)"></p>
                                     </div>
                                     <template x-if="!notif.is_read">
@@ -156,9 +156,9 @@
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="opacity-100 translate-y-0"
                          x-transition:leave-end="opacity-0 translate-y-1"
-                         class="absolute left-1/2 -translate-x-1/2 top-full w-96 z-[70]">
-                        <div class="h-2"></div>
-                        <div class="bg-white border border-gray-100 rounded-xl shadow-lg">
+                         class="fixed md:absolute right-4 md:right-auto md:left-1/2 md:-translate-x-1/2 top-16 md:top-full w-[calc(100vw-2rem)] sm:w-96 max-w-sm z-[70]">
+                        <div class="h-2 hidden md:block"></div>
+                        <div class="bg-white border border-gray-100 rounded-xl shadow-lg mt-2 md:mt-0">
                         <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
                             <h3 class="font-semibold text-gray-900 text-sm">Keranjang Belanja</h3>
                             <span class="text-xs text-gray-400" x-text="cartItems.length + ' item'"></span>
@@ -503,6 +503,18 @@
 
 
 
+{{-- Mobile menu backdrop --}}
+<div x-show="mobileOpen" x-cloak
+     @click="mobileOpen = false"
+     x-transition:enter="transition ease-out duration-200"
+     x-transition:enter-start="opacity-0"
+     x-transition:enter-end="opacity-100"
+     x-transition:leave="transition ease-in duration-150"
+     x-transition:leave-start="opacity-100"
+     x-transition:leave-end="opacity-0"
+     class="fixed inset-0 bg-black/40 z-30 md:hidden">
+</div>
+
 {{-- Mobile menu dropdown --}}
 <div x-show="mobileOpen" x-cloak
      x-transition:enter="transition ease-out duration-200"
@@ -511,7 +523,7 @@
      x-transition:leave="transition ease-in duration-150"
      x-transition:leave-start="opacity-100 translate-y-0"
      x-transition:leave-end="opacity-0 -translate-y-2"
-     class="fixed top-16 left-1/2 -translate-x-1/2 w-full bg-white border-t border-[#f0f0f0] z-40 overflow-y-auto overscroll-contain max-h-[calc(100vh-4rem)]">
+     class="fixed top-16 left-1/2 -translate-x-1/2 w-full bg-white border-t border-[#f0f0f0] z-40 overflow-y-auto overscroll-contain max-h-[calc(100vh-4rem)] md:hidden">
     <div class="max-w-[1200px] mx-auto px-6 py-4 space-y-3">
         <a href="{{ route('beranda') }}" class="block text-sm font-medium {{ request()->routeIs('beranda') ? 'text-[#1a237e] font-semibold' : 'text-[#616161]' }}">Beranda</a>
         <a href="{{ route('tentang') }}" class="block text-sm font-medium {{ request()->routeIs('tentang') ? 'text-[#1a237e] font-semibold' : 'text-[#616161]' }}">Tentang Kami</a>
