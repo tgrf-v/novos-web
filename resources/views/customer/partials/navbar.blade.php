@@ -120,7 +120,7 @@
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <p class="text-sm font-medium text-gray-900" x-text="notif.title"></p>
-                                        <p class="text-xs text-gray-500 mt-0.5" x-text="notif.message"></p>
+                                        <p class="text-xs text-gray-500 mt-0.5" x-html="notif.message"></p>
                                         <p class="text-[11px] text-gray-400 mt-1" x-text="formatDate(notif.created_at)"></p>
                                     </div>
                                     <template x-if="!notif.is_read">

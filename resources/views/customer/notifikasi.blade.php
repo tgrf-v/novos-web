@@ -48,7 +48,7 @@
                                     <h3 class="font-semibold text-gray-900" :class="!notif.is_read ? '' : 'text-gray-700'" x-text="notif.title"></h3>
                                     <span class="text-xs text-gray-400" x-text="formatDate(notif.created_at)"></span>
                                 </div>
-                                <p class="text-sm text-gray-600 mt-1" x-text="notif.message"></p>
+                                <p class="text-sm text-gray-600 mt-1" x-html="notif.message"></p>
                                 <template x-if="notif.data && notif.data.order_number">
                                     <a :href="'/tracking?q=' + notif.data.order_number" class="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline mt-2" @click.stop>
                                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
