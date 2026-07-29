@@ -697,7 +697,7 @@
     @include('components.sidebar')
 
     <!-- Main Content wrapper -->
-    <div class="flex-1 flex flex-col h-[100dvh] min-h-0 overflow-hidden">
+    <div class="flex-1 flex flex-col h-[100dvh] overflow-hidden">
         
         <!-- Topbar -->
         <header class="py-4 px-8 flex items-center justify-between shrink-0 relative z-30">
@@ -975,7 +975,7 @@
         </header>
 
         <!-- Main Content -->
-        <main class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 animate-entrance">
+        <main class="flex-1 overflow-y-auto overflow-x-hidden p-4 animate-entrance">
             @include('components.alert')
             @yield('internal-content')
         </main>
