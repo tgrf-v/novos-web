@@ -689,9 +689,9 @@
 })();
 </script>
 
-    {{-- Background decorative SVG — light & dark variants --}}
-    <img class="bg-svg" src="{{ asset('images/bg-internal.svg') }}" alt="" aria-hidden="true">
-    <img class="bg-svg bg-svg-dark" src="{{ asset('images/bg-internal-dark.svg') }}" alt="" aria-hidden="true">
+    {{-- Background decorative PNG — light & dark variants --}}
+    <img class="bg-svg" src="{{ asset('images/bg-internal.png') }}" alt="" aria-hidden="true">
+    <img class="bg-svg bg-svg-dark" src="{{ asset('images/bg-internal-dark.png') }}" alt="" aria-hidden="true">
 
     <!-- Sidebar -->
     @include('components.sidebar')
