@@ -137,7 +137,7 @@ if (!empty($order['item_details'])) {
     </button>
 </div>
 {{-- Mobile --}}
-<div class="lg:hidden flex gap-1 bg-white rounded-xl p-1 shadow-sm border border-gray-200 mb-4">
+<div class="lg:hidden flex gap-1 bg-white rounded-xl p-1 shadow-sm border border-gray-200 mt-1 mb-4">
     <button @click="activeTab = 'detail'"
         :class="activeTab === 'detail' ? 'bg-[#1a237e] text-white shadow-sm font-semibold' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50 font-semibold'"
         class="flex-1 px-3 py-2 rounded-lg text-xs transition-all flex items-center justify-center gap-1.5">

@@ -257,10 +257,10 @@
                 </div>
 
                 {{-- Scrollable Content Area --}}
-                <div class="flex-1 max-h-[calc(100vh-80px)] sm:max-h-[70vh] lg:max-h-[75vh] overflow-y-auto -mx-4 px-4 sm:-mx-6 sm:px-6 mt-2 sm:mt-0">
+                <div class="flex-1 max-h-[calc(100vh-80px)] sm:max-h-[70vh] lg:max-h-[75vh] overflow-y-auto -mx-4 px-4 sm:-mx-6 sm:px-6 pt-3 sm:pt-0 mt-0">
 
                     {{-- Tabs on Mobile --}}
-                    <div class="flex border border-gray-200 mb-4 lg:hidden p-1 bg-gray-50 rounded-xl">
+                    <div class="flex border border-gray-200 mt-1 mb-4 lg:hidden p-1 bg-gray-50 rounded-xl">
                         <button @click="mobileTab = 'info'" 
                                 :class="mobileTab === 'info' ? 'bg-white text-[#1a237e] shadow-sm font-bold' : 'text-gray-500 hover:text-gray-700'" 
                                 class="flex-1 py-1.5 px-3 rounded-lg text-center text-xs transition-all flex items-center justify-center gap-1.5">
