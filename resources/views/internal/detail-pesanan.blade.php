@@ -305,10 +305,18 @@ if (!empty($order['item_details'])) {
                     };
                 @endphp
                 
+                @if($getMajority('material') !== '-')
                 <div><span class="text-gray-500 text-xs">Bahan</span><div class="font-medium text-gray-900">{{ $getMajority('material') }}</div></div>
+                @endif
+                @if($getMajority('collar_style') !== '-')
                 <div><span class="text-gray-500 text-xs">Kerah</span><div class="font-medium text-gray-900">{{ $getMajority('collar_style') }}</div></div>
+                @endif
+                @if($getMajority('jenis_potongan') !== '-')
                 <div><span class="text-gray-500 text-xs">Jenis Potongan</span><div class="font-medium text-gray-900">{{ $getMajority('jenis_potongan') }}</div></div>
+                @endif
+                @if($getMajority('lengan_jahitan') !== '-')
                 <div><span class="text-gray-500 text-xs">Lengan & Jahitan</span><div class="font-medium text-gray-900">{{ $getMajority('lengan_jahitan') }}</div></div>
+                @endif
                 
                 {{-- Dynamic customization attributes (majority) --}}
                 @if(!empty($attributesSchema))
