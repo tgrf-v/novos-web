@@ -1168,22 +1168,32 @@
                                 <span class="text-gray-500">Sponsor</span>
                                 <span class="font-medium text-gray-900" x-text="form.detail_sponsor || '-'"></span>
                             </div>
-                            <div class="flex justify-between">
+                            <div class="flex justify-between" x-show="form.kerah">
                                 <span class="text-gray-500">Kerah</span>
-                                <span class="font-medium text-gray-900" x-text="form.kerah || '-'"></span>
+                                <span class="font-medium text-gray-900" x-text="form.kerah"></span>
                             </div>
-                            <div class="flex justify-between">
+                            <div class="flex justify-between" x-show="form.bahan">
                                 <span class="text-gray-500">Bahan</span>
-                                <span class="font-medium text-gray-900" x-text="form.bahan || '-'"></span>
+                                <span class="font-medium text-gray-900" x-text="form.bahan"></span>
                             </div>
-                            <div class="flex justify-between">
+                            <div class="flex justify-between" x-show="form.jenis_potongan">
                                 <span class="text-gray-500">Jenis Potongan</span>
-                                <span class="font-medium text-gray-900" x-text="form.jenis_potongan || '-'"></span>
+                                <span class="font-medium text-gray-900" x-text="form.jenis_potongan"></span>
                             </div>
-                            <div class="flex justify-between">
+                            <div class="flex justify-between" x-show="form.lengan_jahitan">
                                 <span class="text-gray-500">Lengan & Jahitan</span>
-                                <span class="font-medium text-gray-900" x-text="form.lengan_jahitan || '-'"></span>
+                                <span class="font-medium text-gray-900" x-text="form.lengan_jahitan"></span>
                             </div>
+                            <template x-if="form.customizations && Object.keys(form.customizations).length > 0">
+                                <div class="contents">
+                                    <template x-for="keyName in Object.keys(form.customizations)" :key="keyName">
+                                        <div class="flex justify-between" x-show="form.customizations[keyName]">
+                                            <span class="text-gray-500" x-text="keyName.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())"></span>
+                                            <span class="font-medium text-gray-900" x-text="form.customizations[keyName]"></span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
                             <div class="flex justify-between">
                                 <span class="text-gray-500">Jumlah</span>
                                 <span class="font-medium text-gray-900" x-text="totalQty + ' pcs'"></span>
