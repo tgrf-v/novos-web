@@ -410,6 +410,7 @@ function chatApp() {
 
         destroy() {
             clearInterval(this._pollTimer);
+            document.body.classList.remove('overflow-hidden');
         },
 
         async pollChats() {
@@ -651,14 +652,14 @@ function chatApp() {
             this.previewImgUrl = url;
             this.previewImgName = name;
             this.previewMsgId = id;
-            document.body.style.overflow = 'hidden';
+            document.body.classList.add('overflow-hidden');
         },
 
         closePreview() {
             this.previewImgUrl = null;
             this.previewImgName = '';
             this.previewMsgId = null;
-            document.body.style.overflow = '';
+            document.body.classList.remove('overflow-hidden');
         },
 
         toggleDropdown(msg, event) {

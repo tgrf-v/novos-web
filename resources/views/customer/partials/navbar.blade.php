@@ -2,7 +2,8 @@
 {{-- NAVBAR CUSTOMER --}}
 {{-- ============================================================ --}}
 <div x-data="{ mobileOpen: false, lastScroll: 0, hidden: false }"
-     @scroll.window="if (!mobileOpen) { let y = window.scrollY; if (y > lastScroll && y > 80) { hidden = true } else if (y < lastScroll) { hidden = false }; lastScroll = y }">
+     @scroll.window="if (!mobileOpen) { let y = window.scrollY; if (y > lastScroll && y > 80) { hidden = true } else if (y < lastScroll) { hidden = false }; lastScroll = y }"
+     @resize.window="if (window.innerWidth >= 768) mobileOpen = false">
 <nav :class="hidden ? '-translate-y-full' : 'translate-y-0'"
      class="fixed top-0 left-1/2 -translate-x-1/2 w-full h-16 bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)] z-50 transition-transform duration-300">
     <div class="max-w-[1200px] mx-auto px-6 h-full flex items-center justify-between">
