@@ -2465,6 +2465,28 @@ class OrderController extends Controller
         return response()->json(['success' => true, 'message' => 'Detail item pesanan & harga invoice berhasil diperbarui.']);
     }
 
+    public function updateOrderNumber(Request $request, Order $order)
+    {
+        $request->validate([
+            'order_number' => 'required|string|max:50|unique:orders,order_number,' . $order->id,
+        ]);
+
+        try {
+            $order->update(['order_number' => $request->order_number]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Nomor pesanan gagal diubah. Mungkin terjadi konflik, coba nomor lain.',
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Nomor pesanan berhasil diubah.',
+            'order_number' => $request->order_number,
+        ]);
+    }
+
     /**
      * Resolve SPK field values from itemDetails.customizations via system_tag.
      * Returns ['attrId' => majorityValue, ...] + 'lengan' => 'long'|'short'.

@@ -10,9 +10,33 @@ $canValidate = in_array($role, ['Admin', 'Manager', 'Super Admin']);
 @section('title', 'Detail Pesanan')
 
 @section('topbar-left')
-    <div>
+    <div x-data="orderNumberEditor('{{ $order['order_id'] }}')" @keyup.escape="cancel()">
         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-1.5 sm:gap-3">
-            <h1 class="text-lg sm:text-xl font-bold text-[#1a237e] whitespace-nowrap">{{ $order['order_id'] }}</h1>
+            <div class="flex items-center gap-2">
+                <template x-if="!editing">
+                    <h1 class="text-lg sm:text-xl font-bold text-[#1a237e] whitespace-nowrap" x-text="displayNumber"></h1>
+                </template>
+                <template x-if="editing">
+                    <input type="text" x-model="newNumber" @keyup.enter="save()" @keyup.escape="cancel()" x-ref="input"
+                        class="w-44 px-2 py-1 text-lg sm:text-xl font-bold text-[#1a237e] border-2 border-[#1a237e] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1a237e]/30">
+                </template>
+                @if($canValidate)
+                <button x-show="!editing" @click="startEdit()" class="p-1 text-gray-400 hover:text-[#1a237e] transition-colors" title="Ubah nomor pesanan">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                </button>
+                <template x-if="editing">
+                    <div class="flex items-center gap-1">
+                        <button @click="save()" :disabled="saving" class="p-1 text-green-600 hover:text-green-700 transition-colors disabled:opacity-50" title="Simpan">
+                            <svg x-show="!saving" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            <svg x-show="saving" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                        </button>
+                        <button @click="cancel()" class="p-1 text-red-500 hover:text-red-600 transition-colors" title="Batal">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                </template>
+                @endif
+            </div>
             <x-badge type="{{ $badgeType }}">{{ $badgeLabel }}</x-badge>
         </div>
         <p class="text-sm text-gray-500 mt-0.5">{{ $order['last_update'] }}</p>
@@ -1078,6 +1102,51 @@ if (!empty($order['item_details'])) {
 @endsection
 
 <script>
+function orderNumberEditor(currentNumber) {
+    return {
+        displayNumber: currentNumber,
+        newNumber: currentNumber,
+        editing: false,
+        saving: false,
+        startEdit() {
+            this.newNumber = this.displayNumber;
+            this.editing = true;
+            this.$nextTick(() => this.$refs.input?.focus());
+        },
+        cancel() {
+            this.editing = false;
+        },
+        async save() {
+            if (this.saving) return;
+            if (!this.newNumber.trim()) return;
+            if (this.newNumber === this.displayNumber) { this.editing = false; return; }
+            this.saving = true;
+            try {
+                const res = await fetch('{{ route("staf.pesanan.update-number", $order["order_id"]) }}', {
+                    method: 'PATCH',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ order_number: this.newNumber })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    Notify.success(data.message, 'Berhasil!');
+                    window.location.href = '{{ url("staf/detail-pesanan") }}' + '/' + data.order_number;
+                } else {
+                    Notify.error(data.message || 'Gagal mengubah nomor pesanan');
+                }
+            } catch (e) {
+                Notify.error('Terjadi kesalahan sistem.');
+            } finally {
+                this.saving = false;
+            }
+        }
+    };
+}
+
 function detailPesananApp() {
     return {
         activeTab: 'detail',

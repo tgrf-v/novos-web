@@ -40,6 +40,7 @@ Route::get('/daftar-pesanan/export', [OrderController::class, 'exportDaftarPesan
         Route::post('/pesanan/{order:order_number}/update-spk-notes', [OrderController::class, 'updateSpkNotes'])->name('pesanan.update-spk-notes');
         Route::patch('/pesanan/{order:order_number}/design-request', [OrderController::class, 'updateDesignRequest'])->name('pesanan.update-design-request');
         Route::put('/pesanan/{order:order_number}/items', [OrderController::class, 'updateItems'])->name('pesanan.update-items');
+        Route::patch('/pesanan/{order:order_number}/update-number', [OrderController::class, 'updateOrderNumber'])->name('pesanan.update-number')->middleware('role:Super Admin,Manager,Admin');
 
         Route::get('/pesanan/{orderNumber}/invoice', [InvoiceController::class, 'showInternal'])->name('pesanan.invoice');
         Route::get('/pesanan/{orderNumber}/invoice/download', [InvoiceController::class, 'downloadInternal'])->name('pesanan.invoice.download');
