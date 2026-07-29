@@ -19,7 +19,7 @@ class TrackingController extends Controller
         $shareUrl = null;
 
         if ($request->q) {
-            $order = Order::with(['designRequest', 'orderItems'])
+            $order = Order::with(['designRequest', 'orderItems', 'invoices'])
                 ->where('order_number', $request->q)
                 ->where('user_id', auth()->id())
                 ->first();
@@ -33,12 +33,20 @@ class TrackingController extends Controller
                     ])->values()->toArray();
                 }
 
+                $invoiceFiles = $order->invoices()->latest()->get()->map(fn($inv) => [
+                    'id'   => $inv->id,
+                    'name' => $inv->file_name,
+                    'url'  => asset('storage/' . $inv->file_path),
+                    'type' => $inv->file_type,
+                ]);
+
                 $orderData = [
-                    'id'           => $order->order_number,
-                    'date'         => $order->created_at->format('j F Y'),
-                    'status'       => $order->status,
-                    'design_files' => $designFiles,
-                    'team_name'    => $order->designRequest?->team_name,
+                    'id'            => $order->order_number,
+                    'date'          => $order->created_at->format('j F Y'),
+                    'status'        => $order->status,
+                    'design_files'  => $designFiles,
+                    'team_name'     => $order->designRequest?->team_name,
+                    'invoice_files' => $invoiceFiles,
                 ];
 
                 $shareUrl = $order->share_token
@@ -58,7 +66,7 @@ class TrackingController extends Controller
             return response()->json(['found' => false, 'message' => 'Masukkan nomor pesanan']);
         }
 
-        $order = Order::with(['designRequest', 'orderItems'])
+        $order = Order::with(['designRequest', 'orderItems', 'invoices'])
             ->where('order_number', $query)
             ->where('user_id', auth()->id())
             ->first();
@@ -78,12 +86,20 @@ class TrackingController extends Controller
             ])->values()->toArray();
         }
 
+        $invoiceFiles = $order->invoices()->latest()->get()->map(fn($inv) => [
+            'id'   => $inv->id,
+            'name' => $inv->file_name,
+            'url'  => asset('storage/' . $inv->file_path),
+            'type' => $inv->file_type,
+        ]);
+
         $orderData = [
-            'id'           => $order->order_number,
-            'date'         => $order->created_at->format('j F Y'),
-            'status'       => $order->status,
-            'design_files' => $designFiles,
-            'team_name'    => $order->designRequest?->team_name,
+            'id'            => $order->order_number,
+            'date'          => $order->created_at->format('j F Y'),
+            'status'        => $order->status,
+            'design_files'  => $designFiles,
+            'team_name'     => $order->designRequest?->team_name,
+            'invoice_files' => $invoiceFiles,
         ];
 
         $shareUrl = $order->share_token

@@ -41,6 +41,9 @@ Route::get('/daftar-pesanan/export', [OrderController::class, 'exportDaftarPesan
         Route::patch('/pesanan/{order:order_number}/design-request', [OrderController::class, 'updateDesignRequest'])->name('pesanan.update-design-request');
         Route::put('/pesanan/{order:order_number}/items', [OrderController::class, 'updateItems'])->name('pesanan.update-items');
         Route::patch('/pesanan/{order:order_number}/update-number', [OrderController::class, 'updateOrderNumber'])->name('pesanan.update-number')->middleware('role:Super Admin,Manager,Admin');
+        Route::post('/pesanan/{order:order_number}/upload-invoice', [OrderController::class, 'uploadInvoice'])->name('pesanan.upload-invoice')->middleware('role:Super Admin,Manager,Admin');
+        Route::get('/pesanan/{order:order_number}/invoices', [OrderController::class, 'invoiceFiles'])->name('pesanan.invoice-files');
+        Route::delete('/pesanan/{order:order_number}/invoice/{invoiceId}', [OrderController::class, 'deleteInvoice'])->name('pesanan.delete-invoice')->middleware('role:Super Admin,Manager,Admin');
 
         Route::get('/pesanan/{orderNumber}/invoice', [InvoiceController::class, 'showInternal'])->name('pesanan.invoice');
         Route::get('/pesanan/{orderNumber}/invoice/download', [InvoiceController::class, 'downloadInternal'])->name('pesanan.invoice.download');
