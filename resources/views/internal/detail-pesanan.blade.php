@@ -26,11 +26,11 @@ $canValidate = in_array($role, ['Admin', 'Manager', 'Super Admin']);
                 </button>
                 <template x-if="editing">
                     <div class="flex items-center gap-1">
-                        <button @click="save()" :disabled="saving" class="p-1 text-green-600 hover:text-green-700 transition-colors disabled:opacity-50" title="Simpan">
+                        <button @click="save()" :disabled="saving" class="p-2 sm:p-1 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 text-green-600 hover:text-green-700 transition-colors disabled:opacity-50 flex items-center justify-center" title="Simpan">
                             <svg x-show="!saving" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                             <svg x-show="saving" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
                         </button>
-                        <button @click="cancel()" class="p-1 text-red-500 hover:text-red-600 transition-colors" title="Batal">
+                        <button @click="cancel()" class="p-2 sm:p-1 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 text-red-500 hover:text-red-600 transition-colors flex items-center justify-center" title="Batal">
                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                         </button>
                     </div>
