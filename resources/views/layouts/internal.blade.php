@@ -679,7 +679,7 @@
         })();
     </script>
 </head>
-<body class="internal-body text-[#212121] antialiased flex h-[100dvh] overflow-hidden" x-data>
+<body class="internal-body text-[#212121] antialiased flex h-screen overflow-hidden" x-data>
 <script>
 (function(){
     if (document.documentElement.classList.contains('theme-dark-pending')) {
@@ -697,7 +697,7 @@
     @include('components.sidebar')
 
     <!-- Main Content wrapper -->
-    <div class="flex-1 flex flex-col h-[100dvh] overflow-hidden">
+    <div class="flex-1 flex flex-col h-screen overflow-hidden">
         
         <!-- Topbar -->
         <header class="py-4 px-8 flex items-center justify-between shrink-0 relative z-30">

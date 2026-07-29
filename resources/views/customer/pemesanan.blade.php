@@ -2864,13 +2864,6 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
             this.items = data.items || [];
             this.step = data.step || 2;
             this.subStep = data.subStep || 1;
-            
-            // Validasi: Jika custom tapi tidak ada kategori, kembalikan ke awal
-            if (this.jenis === 'custom' && this.step > 1 && !this.selectedCategoryId) {
-                this.step = 1;
-                this.jenisPhase = 2;
-            }
-
             this.prioritas = data.prioritas || 'normal';
             this.selectedAddressId = data.selectedAddressId || null;
             this.formPhone = data.formPhone || this.formPhone;

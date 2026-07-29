@@ -29,18 +29,15 @@ Route::get('/panduan-ukuran', function () {
 
 Route::get('/pesan', function () {
         $produk = request('produk');
-        $kategoriName = request('kategori');
-        $kategoriModel = $kategoriName ? \App\Models\Category::where('name', $kategoriName)->first() : null;
-        $kategoriId = null;
-        if ($kategoriModel) {
-            $kategoriId = $kategoriModel->parent_id ?: $kategoriModel->id;
-        }
+        $kategori = request('kategori');
+        $harga = request('harga');
+        $gambar = request('gambar');
+        $kerah = request('kerah');
+        $bahan = request('bahan');
+        $jenis_potongan = request('jenis_potongan');
+        $lengan_jahitan = request('lengan_jahitan');
 
-        $produkData = $produk ? compact('produk', 'harga', 'gambar', 'kerah', 'bahan', 'jenis_potongan', 'lengan_jahitan') : null;
-        if ($produkData) {
-            $produkData['kategori'] = $kategoriName;
-            $produkData['category_id'] = $kategoriId;
-        }
+        $produkData = $produk ? compact('produk', 'kategori', 'harga', 'gambar', 'kerah', 'bahan', 'jenis_potongan', 'lengan_jahitan') : null;
         $addresses = auth()->check() ? auth()->user()->addresses : collect([]);
         $hasOrders = auth()->check() ? auth()->user()->orders()->exists() : false;
         $provinces = Wilayah::whereRaw('CHAR_LENGTH(kode) = 2')->orderBy('nama')->get()->map(fn($i) => ['id' => $i->kode, 'name' => $i->nama]);
