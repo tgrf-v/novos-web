@@ -93,14 +93,14 @@
                         <span x-show="$store.summary.notifUnread > 0" class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center" x-text="$store.summary.notifUnread"></span>
                     </button>
 
-                     <div x-show="notifOpen" x-cloak
-                          x-transition:enter="transition ease-out duration-150"
-                          x-transition:enter-start="opacity-0 translate-y-1"
-                          x-transition:enter-end="opacity-100 translate-y-0"
-                          x-transition:leave="transition ease-in duration-100"
-                          x-transition:leave-start="opacity-100 translate-y-0"
-                          x-transition:leave-end="opacity-0 translate-y-1"
-                           class="absolute left-1/2 -translate-x-1/2 top-full z-[70] w-[calc(100vw-2rem)] sm:w-80 max-w-sm">
+                      <div x-show="notifOpen" x-cloak
+                           x-transition:enter="transition ease-out duration-150"
+                           x-transition:enter-start="opacity-0 translate-y-1"
+                           x-transition:enter-end="opacity-100 translate-y-0"
+                           x-transition:leave="transition ease-in duration-100"
+                           x-transition:leave-start="opacity-100 translate-y-0"
+                           x-transition:leave-end="opacity-0 translate-y-1"
+                            class="absolute left-1/2 -translate-x-1/2 top-full z-[70] w-[calc(100vw-2rem)] sm:w-96">
                         <div class="h-2 hidden md:block"></div>
                         <div class="bg-white border border-gray-100 rounded-xl shadow-lg py-2 mt-2 md:mt-0">
                         <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
@@ -168,14 +168,14 @@
                         <span x-show="$store.summary.cartCount > 0" class="cart-badge absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center" x-text="$store.summary.cartCount"></span>
                     </button>
 
-                    <div x-show="cartOpen" x-cloak
-                          x-transition:enter="transition ease-out duration-150"
-                          x-transition:enter-start="opacity-0 translate-y-1"
-                          x-transition:enter-end="opacity-100 translate-y-0"
-                          x-transition:leave="transition ease-in duration-100"
-                          x-transition:leave-start="opacity-100 translate-y-0"
-                          x-transition:leave-end="opacity-0 translate-y-1"
-                           class="absolute left-1/2 -translate-x-1/2 top-full z-[70] w-[calc(100vw-2rem)] sm:w-96 max-w-sm">
+                     <div x-show="cartOpen" x-cloak
+                           x-transition:enter="transition ease-out duration-150"
+                           x-transition:enter-start="opacity-0 translate-y-1"
+                           x-transition:enter-end="opacity-100 translate-y-0"
+                           x-transition:leave="transition ease-in duration-100"
+                           x-transition:leave-start="opacity-100 translate-y-0"
+                           x-transition:leave-end="opacity-0 translate-y-1"
+                            class="absolute left-1/2 -translate-x-1/2 top-full z-[70] w-[calc(100vw-2rem)] sm:w-[480px]">
                         <div class="h-2 hidden md:block"></div>
                         <div class="bg-white border border-gray-100 rounded-xl shadow-lg mt-2 md:mt-0">
                         <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
