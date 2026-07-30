@@ -1053,17 +1053,21 @@ if (!empty($order['item_details'])) {
 
                 {{-- Upload --}}
                 @if($canValidate)
-                <div class="mt-2">
+                <div class="mt-2 space-y-2">
                     <input type="file" class="filepond" id="invoice-filepond"
                         accept=".pdf,image/png,image/jpeg"
                         data-max-file-size="10MB">
-                    <div class="flex justify-end mt-2">
-                        <button @click="uploadFile()" :disabled="uploading"
-                            class="px-3 py-1.5 bg-[#1a237e] text-white text-xs font-bold rounded-lg hover:bg-[#283593] transition-colors shrink-0 disabled:opacity-50 flex items-center gap-1">
-                            <svg x-show="uploading" class="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
-                            Upload
-                        </button>
-                    </div>
+                    <button @click="uploadFile()" :disabled="uploading"
+                        class="w-full py-2.5 bg-[#1a237e] hover:bg-[#283593] text-white text-xs font-bold rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-sm">
+                        <svg x-show="!uploading" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0l-4 4m4-4v12"/>
+                        </svg>
+                        <svg x-show="uploading" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                        </svg>
+                        <span x-text="uploading ? 'Mengunggah...' : 'Upload File'"></span>
+                    </button>
                 </div>
                 @endif
             </div>
