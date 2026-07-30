@@ -72,7 +72,16 @@
                 <div x-data="{ passwordOpen: false, profileOpen: false }" class="flex items-center gap-1.5">
 
                 {{-- Notification icon --}}
-                <div class="relative" x-data="notificationDropdown()" 
+                {{-- Mobile: direct link --}}
+                <a href="{{ route('notifikasi') }}" class="md:hidden p-1.5 rounded-lg hover:bg-gray-100 transition-colors relative" title="Notifikasi">
+                    <svg class="w-6 h-6 text-[#616161] hover:text-[#1a237e] transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                    </svg>
+                    <span x-show="$store.summary.notifUnread > 0" class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center" x-text="$store.summary.notifUnread"></span>
+                </a>
+                {{-- Desktop: dropdown --}}
+                <div class="hidden md:relative md:block" x-data="notificationDropdown()" 
                      @mouseenter="clearTimeout(hoverTimer); notifOpen = true; fetchNotifications()" 
                      @mouseleave="hoverTimer = setTimeout(() => { notifOpen = false }, 30)"
                      @click.away="notifOpen = false">
@@ -84,14 +93,14 @@
                         <span x-show="$store.summary.notifUnread > 0" class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center" x-text="$store.summary.notifUnread"></span>
                     </button>
 
-                    <div x-show="notifOpen" x-cloak
-                         x-transition:enter="transition ease-out duration-150"
-                         x-transition:enter-start="opacity-0 translate-y-1"
-                         x-transition:enter-end="opacity-100 translate-y-0"
-                         x-transition:leave="transition ease-in duration-100"
-                         x-transition:leave-start="opacity-100 translate-y-0"
-                         x-transition:leave-end="opacity-0 translate-y-1"
-                         class="fixed md:absolute right-4 md:right-0 md:left-auto md:translate-x-0 top-16 md:top-full w-[calc(100vw-2rem)] sm:w-80 max-w-sm z-[70]">
+                     <div x-show="notifOpen" x-cloak
+                          x-transition:enter="transition ease-out duration-150"
+                          x-transition:enter-start="opacity-0 translate-y-1"
+                          x-transition:enter-end="opacity-100 translate-y-0"
+                          x-transition:leave="transition ease-in duration-100"
+                          x-transition:leave-start="opacity-100 translate-y-0"
+                          x-transition:leave-end="opacity-0 translate-y-1"
+                           class="fixed right-4 top-16 md:absolute md:left-1/2 md:-translate-x-1/2 md:right-auto md:top-full z-[70] w-[calc(100vw-2rem)] sm:w-80 max-w-sm">
                         <div class="h-2 hidden md:block"></div>
                         <div class="bg-white border border-gray-100 rounded-xl shadow-lg py-2 mt-2 md:mt-0">
                         <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
@@ -138,7 +147,16 @@
                 </div>
 
                 {{-- Cart icon --}}
-                <div class="relative" x-data="cartDropdown()" 
+                {{-- Mobile: direct link --}}
+                <a href="{{ route('profile.edit') }}?tab=keranjang" class="md:hidden cart-icon-btn p-1.5 rounded-lg hover:bg-gray-100 transition-colors relative" title="Keranjang">
+                    <svg class="w-6 h-6 text-[#616161] hover:text-[#1a237e] transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+                    </svg>
+                    <span x-show="$store.summary.cartCount > 0" class="cart-badge absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center" x-text="$store.summary.cartCount"></span>
+                </a>
+                {{-- Desktop: dropdown --}}
+                <div class="hidden md:relative md:block" x-data="cartDropdown()" 
                      @mouseenter="clearTimeout(hoverTimer); cartOpen = true; fetchCart()" 
                      @mouseleave="hoverTimer = setTimeout(() => { cartOpen = false }, 30)"
                      @click.away="cartOpen = false">
@@ -151,13 +169,13 @@
                     </button>
 
                     <div x-show="cartOpen" x-cloak
-                         x-transition:enter="transition ease-out duration-150"
-                         x-transition:enter-start="opacity-0 translate-y-1"
-                         x-transition:enter-end="opacity-100 translate-y-0"
-                         x-transition:leave="transition ease-in duration-100"
-                         x-transition:leave-start="opacity-100 translate-y-0"
-                         x-transition:leave-end="opacity-0 translate-y-1"
-                         class="fixed md:absolute right-4 md:right-0 md:left-auto md:translate-x-0 top-16 md:top-full w-[calc(100vw-2rem)] sm:w-96 max-w-sm z-[70]">
+                          x-transition:enter="transition ease-out duration-150"
+                          x-transition:enter-start="opacity-0 translate-y-1"
+                          x-transition:enter-end="opacity-100 translate-y-0"
+                          x-transition:leave="transition ease-in duration-100"
+                          x-transition:leave-start="opacity-100 translate-y-0"
+                          x-transition:leave-end="opacity-0 translate-y-1"
+                           class="fixed right-4 top-16 md:absolute md:left-1/2 md:-translate-x-1/2 md:right-auto md:top-full z-[70] w-[calc(100vw-2rem)] sm:w-96 max-w-sm">
                         <div class="h-2 hidden md:block"></div>
                         <div class="bg-white border border-gray-100 rounded-xl shadow-lg mt-2 md:mt-0">
                         <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
