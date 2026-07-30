@@ -553,10 +553,6 @@
                                             </div>
                                             <!-- Badges -->
                                             <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                                                <!-- Size Badge -->
-                                                <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold border border-slate-200">
-                                                    Size <span x-text="item.size || '-'"></span>
-                                                </span>
                                                 <!-- Set Bawahan Badge if Jersey and selected -->
                                                 <template x-if="selectedCategoryName.toLowerCase() === 'jersey' && item.customizations['set_bawahan'] === 'Ya' && item.customizations['tipe_bawahan']">
                                                     <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-50 text-[#1a237e] text-[10px] font-bold border border-indigo-100">
