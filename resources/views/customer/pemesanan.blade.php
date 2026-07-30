@@ -592,16 +592,6 @@
                         
                         <!-- Main Tools -->
                         <div class="flex items-center gap-2 w-full sm:w-auto">
-                            <div class="flex-1 sm:flex-initial flex items-center gap-1.5 bg-gray-800 border border-gray-700 rounded-lg p-1">
-                                <span class="text-[10px] text-gray-400 font-semibold px-1">Ukuran:</span>
-                                <select x-model="bulkForm.size" @change="applyBulkSize()" class="bg-transparent text-white text-xs outline-none cursor-pointer pr-2 w-full sm:w-auto">
-                                    <option value="" class="bg-gray-800">-- Pilih --</option>
-                                    <template x-for="opt in sizeOptions" :key="opt.value">
-                                        <option :value="opt.value" class="bg-gray-800" x-text="opt.value"></option>
-                                    </template>
-                                </select>
-                            </div>
-
                             <button type="button" @click="openOverrideModal(null)" class="flex-1 sm:flex-initial bg-[#1a237e] hover:bg-[#283593] text-white font-bold px-3 py-1.5 rounded-lg transition-colors shadow flex items-center justify-center gap-1 cursor-pointer">
                                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
                                 Kustom Atribut
