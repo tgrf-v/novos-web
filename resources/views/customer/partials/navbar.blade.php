@@ -91,7 +91,7 @@
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="opacity-100 translate-y-0"
                          x-transition:leave-end="opacity-0 translate-y-1"
-                         class="fixed md:absolute right-4 md:right-auto md:left-1/2 md:-translate-x-1/2 top-16 md:top-full w-[calc(100vw-2rem)] sm:w-80 max-w-sm z-[70]">
+                         class="fixed md:absolute right-4 md:right-0 md:left-auto md:translate-x-0 top-16 md:top-full w-[calc(100vw-2rem)] sm:w-80 max-w-sm z-[70]">
                         <div class="h-2 hidden md:block"></div>
                         <div class="bg-white border border-gray-100 rounded-xl shadow-lg py-2 mt-2 md:mt-0">
                         <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
@@ -157,7 +157,7 @@
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="opacity-100 translate-y-0"
                          x-transition:leave-end="opacity-0 translate-y-1"
-                         class="fixed md:absolute right-4 md:right-auto md:left-1/2 md:-translate-x-1/2 top-16 md:top-full w-[calc(100vw-2rem)] sm:w-96 max-w-sm z-[70]">
+                         class="fixed md:absolute right-4 md:right-0 md:left-auto md:translate-x-0 top-16 md:top-full w-[calc(100vw-2rem)] sm:w-96 max-w-sm z-[70]">
                         <div class="h-2 hidden md:block"></div>
                         <div class="bg-white border border-gray-100 rounded-xl shadow-lg mt-2 md:mt-0">
                         <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
