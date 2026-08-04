@@ -1055,7 +1055,7 @@ if (!empty($order['item_details'])) {
                 @if($canValidate)
                 <div class="mt-2 space-y-2">
                     <input type="file" class="filepond" id="invoice-filepond"
-                        accept=".pdf,image/png,image/jpeg"
+                        accept="application/pdf,image/png,image/jpeg"
                         data-max-file-size="10MB">
                     <button @click="uploadFile()" :disabled="uploading"
                         class="w-full py-2.5 bg-[#1a237e] hover:bg-[#283593] text-white text-xs font-bold rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-sm">

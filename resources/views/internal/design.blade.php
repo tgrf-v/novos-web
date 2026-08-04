@@ -515,6 +515,10 @@ function designApp() {
                         imagePreviewHeight: 80,
                     };
 
+                    if (id === 'pola-pond') {
+                        opts.allowFileTypeValidation = false;
+                    }
+
                     const pond = FilePond.create(el, opts);
 
                     pond.on('activatefile', (fileItem) => {
