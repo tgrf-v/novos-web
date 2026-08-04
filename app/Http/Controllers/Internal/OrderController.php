@@ -84,6 +84,7 @@ class OrderController extends Controller
             'siap_cetak'         => 'tahap_produksi',
             'menunggu_spk'       => 'menunggu_spk',
             'diproduksi'         => 'tahap_produksi',
+            'pelunasan'          => 'pelunasan',
             'selesai'            => 'selesai',
             'dibatalkan'         => 'dibatalkan',
         ];
@@ -91,7 +92,7 @@ class OrderController extends Controller
 
     private function buildFilteredQuery(Request $request)
     {
-        $dbStatuses = ['menunggu_pembayaran', 'dikonfirmasi', 'disetujui', 'di_design', 'siap_cetak', 'menunggu_spk', 'diproduksi', 'selesai', 'dibatalkan'];
+        $dbStatuses = ['menunggu_pembayaran', 'dikonfirmasi', 'disetujui', 'di_design', 'siap_cetak', 'menunggu_spk', 'diproduksi', 'pelunasan', 'selesai', 'dibatalkan'];
         $statusMap = $this->getStatusMap();
 
         $query = Order::with(['user', 'orderItems', 'designRequest', 'assignee'])
@@ -155,6 +156,7 @@ class OrderController extends Controller
             'siap_cetak'         => ['label' => 'Siap Cetak',          'badge' => 'indigo'],
             'menunggu_spk'       => ['label' => 'Menunggu SPK',        'badge' => 'yellow'],
             'diproduksi'         => ['label' => 'Produksi',            'badge' => 'purple'],
+            'pelunasan'          => ['label' => 'Pelunasan',           'badge' => 'yellow'],
             'selesai'            => ['label' => 'Selesai',             'badge' => 'green'],
             'dibatalkan'         => ['label' => 'Dibatalkan',          'badge' => 'red'],
         ];
@@ -167,6 +169,7 @@ class OrderController extends Controller
             'siap_cetak'         => 'siap_cetak',
             'menunggu_spk'       => 'menunggu_spk',
             'diproduksi'         => 'tahap_produksi',
+            'pelunasan'          => 'pelunasan',
             'selesai'            => 'selesai',
             'dibatalkan'         => 'dibatalkan',
         ];
@@ -300,7 +303,7 @@ class OrderController extends Controller
         }
 
         // Stepper
-        $stepOrder = ['menunggu_pembayaran', 'dikonfirmasi', 'di_design', 'menunggu_spk', 'siap_cetak', 'diproduksi', 'selesai'];
+        $stepOrder = ['menunggu_pembayaran', 'dikonfirmasi', 'di_design', 'menunggu_spk', 'siap_cetak', 'diproduksi', 'pelunasan', 'selesai'];
         $stepLabels = [
             'menunggu_pembayaran' => 'Menunggu Pembayaran',
             'dikonfirmasi'       => 'Dikonfirmasi',
@@ -308,6 +311,7 @@ class OrderController extends Controller
             'menunggu_spk'       => 'Menunggu SPK',
             'siap_cetak'         => 'Siap Cetak',
             'diproduksi'         => 'Produksi',
+            'pelunasan'          => 'Pelunasan',
             'selesai'            => 'Selesai',
         ];
 
@@ -319,6 +323,7 @@ class OrderController extends Controller
             'menunggu_spk'        => 'menunggu_spk',
             'siap_cetak'          => 'siap_cetak',
             'diproduksi'          => 'diproduksi',
+            'pelunasan'           => 'pelunasan',
             'selesai'             => 'selesai',
         ];
 
@@ -605,6 +610,7 @@ class OrderController extends Controller
             'siap_cetak'          => 'Siap Cetak',
             'menunggu_spk'        => 'Menunggu SPK',
             'diproduksi'          => 'Diproduksi',
+            'pelunasan'           => 'Pelunasan',
             'selesai'             => 'Selesai',
             'dibatalkan'          => 'Dibatalkan',
             default               => $dbStatus,
@@ -756,11 +762,18 @@ class OrderController extends Controller
                 'paid_at' => $newStatus === 'success' ? now() : $payment->paid_at,
             ]);
 
+            $historyStatus = $order->status;
+
+            if ($newStatus === 'success' && $order->status === 'pelunasan') {
+                $order->update(['status' => 'selesai']);
+                $historyStatus = 'selesai';
+            }
+
             $order->statusHistories()->create([
-                'status'     => $order->status,
+                'status'     => $historyStatus,
                 'changed_by' => auth()->id(),
                 'notes'      => $newStatus === 'success'
-                    ? 'Pembayaran divalidasi (Lunas)'
+                    ? ($historyStatus === 'selesai' ? 'Pelunasan divalidasi, pesanan selesai.' : 'Pembayaran divalidasi (Lunas)')
                     : 'Pembayaran ditolak: ' . ($request->notes ?? '-'),
             ]);
 
@@ -782,7 +795,9 @@ class OrderController extends Controller
 
         $title = $newStatus === 'success' ? 'Pembayaran Divalidasi' : 'Pembayaran Ditolak';
         $msg = $newStatus === 'success'
-            ? 'Pembayaran pesanan ' . $order->order_number . ' telah divalidasi.'
+            ? ($order->status === 'selesai'
+                ? 'Pelunasan pesanan ' . $order->order_number . ' telah divalidasi. Pesanan Anda telah selesai!'
+                : 'Pembayaran pesanan ' . $order->order_number . ' telah divalidasi.')
             : 'Pembayaran pesanan ' . $order->order_number . ' ditolak. ' . ($request->notes ?? '');
 
         Notification::sendToCustomer(
