@@ -106,16 +106,6 @@
             </div>
         </div>
 
-        {{-- Shared banner --}}
-        <template x-if="shared">
-            <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6 flex items-center gap-3">
-                <svg class="w-5 h-5 text-blue-500 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-                <p class="text-sm text-blue-700">
-                    🔗 Tracking dibagikan oleh <strong x-text="order.team_name || 'Customer'"></strong>
-                </p>
-            </div>
-        </template>
-
         {{-- Stepper --}}
         <div class="bg-white rounded-xl border border-gray-200 p-6 md:p-8 mb-6">
             <h3 class="text-lg font-semibold text-gray-800 mb-6 md:mb-8">Riwayat Status</h3>
@@ -363,24 +353,41 @@ function trackingForm() {
                 }
             }
 
-            try {
-                await navigator.clipboard.writeText(url);
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Link Disalin!',
-                    text: 'Link tracking berhasil disalin. Bagikan ke grup WhatsApp tim Anda!',
-                    confirmButtonColor: '#1a237e',
-                    confirmButtonText: 'OK'
+            const berhasil = () => Swal.fire({
+                icon: 'success',
+                title: 'Link Disalin!',
+                text: 'Link tracking berhasil disalin. Bagikan ke grup WhatsApp tim Anda!',
+                confirmButtonColor: '#1a237e',
+                confirmButtonText: 'OK'
+            });
+            const gagal = () => Swal.fire({
+                icon: 'warning',
+                title: 'Gagal Menyalin',
+                text: 'Salin manual: ' + url,
+                confirmButtonColor: '#1a237e',
+                confirmButtonText: 'OK'
+            });
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(url).then(berhasil).catch(() => {
+                    this.fallbackCopy(url) ? berhasil() : gagal();
                 });
-            } catch (e) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Gagal Menyalin',
-                    text: 'Salin manual: ' + url,
-                    confirmButtonColor: '#1a237e',
-                    confirmButtonText: 'OK'
-                });
+            } else {
+                this.fallbackCopy(url) ? berhasil() : gagal();
             }
+        },
+
+        fallbackCopy(text) {
+            const el = document.createElement('textarea');
+            el.value = text;
+            el.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+            document.body.appendChild(el);
+            el.focus();
+            el.select();
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch(e) {}
+            document.body.removeChild(el);
+            return ok;
         }
     }
 }
