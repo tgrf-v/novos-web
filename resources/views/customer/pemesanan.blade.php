@@ -1217,7 +1217,7 @@
                         <span class="text-gray-700 font-semibold">Total</span>
                         <span class="text-xl font-bold text-[#1a237e]" x-text="formatRupiah(estimasiTotal)"></span>
                     </div>
-                    <p class="text-[10px] sm:text-xs text-gray-400 mt-1.5">*Belum termasuk ongkos kirim.</p>
+                    <p class="text-[10px] sm:text-xs text-gray-400 mt-1.5">*Belum termasuk ongkir</p>
                 </div>
             </div>
         </div>
@@ -1801,6 +1801,9 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
         },
 
         onCategoryChange() {
+            if (this.selectedCategory && this.selectedCategory.base_price) {
+                this.basePricePerPcs = Number(this.selectedCategory.base_price);
+            }
             this.form.customizations = {};
             const schema = this.activeSchema;
             if (schema) {
