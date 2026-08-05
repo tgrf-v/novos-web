@@ -53,6 +53,7 @@ Route::get('/pesan', function () {
             'description' => $c->description,
             'attributes_schema' => $c->attributes_schema ?? [],
             'form_config' => $c->form_config,
+            'base_price' => $c->base_price,
         ]);
 
         $rawBanks = \App\Models\Setting::get('bank_accounts');

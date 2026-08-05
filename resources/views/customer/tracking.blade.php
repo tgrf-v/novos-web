@@ -251,6 +251,7 @@ function trackingForm() {
                 'siap_cetak': 'Siap Cetak',
                 'diproduksi': 'Diproduksi',
                 'menunggu_spk': 'Di Design',
+                'pelunasan': 'Pelunasan',
                 'selesai': 'Selesai',
                 'dibatalkan': 'Dibatalkan'
             };
@@ -266,6 +267,7 @@ function trackingForm() {
                 'siap_cetak': 'bg-indigo-100 text-indigo-800',
                 'diproduksi': 'bg-orange-100 text-orange-800',
                 'menunggu_spk': 'bg-purple-100 text-purple-800',
+                'pelunasan': 'bg-yellow-100 text-yellow-800',
                 'selesai': 'bg-green-100 text-green-800',
                 'dibatalkan': 'bg-red-100 text-red-800'
             };

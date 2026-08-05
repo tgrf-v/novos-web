@@ -793,8 +793,8 @@ if (!empty($order['item_details'])) {
             <div class="divide-y divide-gray-100">
                 @forelse($order['status_history'] as $sh)
                 @php
-                $st = match($sh['status']) { 'menunggu_pembayaran'=>'orange','tahap_desain'=>'blue','menunggu_acc'=>'orange','siap_cetak'=>'indigo','menunggu_spk'=>'yellow','tahap_produksi'=>'purple','selesai'=>'green','dibatalkan'=>'red',default=>'gray' };
-                $sl = match($sh['status']) { 'menunggu_pembayaran'=>'Menunggu Pembayaran','tahap_desain'=>'Tahap Desain','menunggu_acc'=>'Menunggu ACC','siap_cetak'=>'Siap Cetak','menunggu_spk'=>'Menunggu SPK','tahap_produksi'=>'Produksi','selesai'=>'Selesai','dibatalkan'=>'Dibatalkan',default => $sh['status'] };
+                $st = match($sh['status']) { 'menunggu_pembayaran'=>'orange','tahap_desain'=>'blue','menunggu_acc'=>'orange','siap_cetak'=>'indigo','menunggu_spk'=>'yellow','tahap_produksi'=>'purple','pelunasan'=>'yellow','selesai'=>'green','dibatalkan'=>'red',default=>'gray' };
+                $sl = match($sh['status']) { 'menunggu_pembayaran'=>'Menunggu Pembayaran','tahap_desain'=>'Tahap Desain','menunggu_acc'=>'Menunggu ACC','siap_cetak'=>'Siap Cetak','menunggu_spk'=>'Menunggu SPK','tahap_produksi'=>'Produksi','pelunasan'=>'Pelunasan','selesai'=>'Selesai','dibatalkan'=>'Dibatalkan',default => $sh['status'] };
                 @endphp
                 <div class="px-4 md:px-6 py-3.5">
                     <div class="flex items-center justify-between gap-3 mb-1">
