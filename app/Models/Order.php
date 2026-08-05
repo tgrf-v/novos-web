@@ -84,4 +84,9 @@ class Order extends Model
     {
         return $this->hasOne(Review::class);
     }
+
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(OrderInvoice::class);
+    }
 }

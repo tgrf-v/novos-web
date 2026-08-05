@@ -10,9 +10,33 @@ $canValidate = in_array($role, ['Admin', 'Manager', 'Super Admin']);
 @section('title', 'Detail Pesanan')
 
 @section('topbar-left')
-    <div>
+    <div x-data="orderNumberEditor('{{ $order['order_id'] }}')" @keyup.escape="cancel()">
         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-1.5 sm:gap-3">
-            <h1 class="text-lg sm:text-xl font-bold text-[#1a237e] whitespace-nowrap">{{ $order['order_id'] }}</h1>
+            <div class="flex items-center gap-2">
+                <template x-if="!editing">
+                    <h1 class="text-lg sm:text-xl font-bold text-[#1a237e] whitespace-nowrap" x-text="displayNumber"></h1>
+                </template>
+                <template x-if="editing">
+                    <input type="text" x-model="newNumber" @keyup.enter="save()" @keyup.escape="cancel()" x-ref="input"
+                        class="w-44 px-2 py-1 text-lg sm:text-xl font-bold text-[#1a237e] border-2 border-[#1a237e] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1a237e]/30">
+                </template>
+                @if($canValidate)
+                <button x-show="!editing" @click="startEdit()" class="p-1 text-gray-400 hover:text-[#1a237e] transition-colors" title="Ubah nomor pesanan">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                </button>
+                <template x-if="editing">
+                    <div class="flex items-center gap-1">
+                        <button @click="save()" :disabled="saving" class="p-2 sm:p-1 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 text-green-600 hover:text-green-700 transition-colors disabled:opacity-50 flex items-center justify-center" title="Simpan">
+                            <svg x-show="!saving" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            <svg x-show="saving" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                        </button>
+                        <button @click="cancel()" class="p-2 sm:p-1 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 text-red-500 hover:text-red-600 transition-colors flex items-center justify-center" title="Batal">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                </template>
+                @endif
+            </div>
             <x-badge type="{{ $badgeType }}">{{ $badgeLabel }}</x-badge>
         </div>
         <p class="text-sm text-gray-500 mt-0.5">{{ $order['last_update'] }}</p>
@@ -998,18 +1022,54 @@ if (!empty($order['item_details'])) {
             </div>
             @endif
 
-            {{-- Tombol Link Invoice --}}
-            <div class="mt-3 pt-3 border-t border-gray-100 space-y-2">
-                <a href="{{ route('staf.pesanan.invoice', $order['order_id']) }}" target="_blank"
-                    class="w-full py-2 rounded-lg text-xs font-bold border border-[#1a237e] text-[#1a237e] hover:bg-blue-50 transition-colors flex items-center justify-center gap-1.5">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                    Lihat Invoice Faktur
-                </a>
-                <a href="{{ route('staf.pesanan.invoice.download', $order['order_id']) }}" target="_blank"
-                    class="w-full py-2 rounded-lg text-xs font-bold bg-[#1a237e] text-white hover:bg-[#283593] transition-colors flex items-center justify-center gap-1.5">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    Download PDF Invoice
-                </a>
+            {{-- Invoice dari Mekari — Upload File --}}
+            <div class="mt-3 pt-3 border-t border-gray-100" x-data="invoiceUploader()" x-init="init()">
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-xs font-semibold text-gray-700">Invoice (Mekari)</h4>
+                </div>
+
+                {{-- Daftar file --}}
+                <template x-if="files.length === 0">
+                    <p class="text-xs text-gray-400 mb-2">Belum ada file invoice.</p>
+                </template>
+                <template x-for="f in files" :key="f.id">
+                    <div class="flex items-center justify-between gap-2 py-1.5 border-b border-gray-100 last:border-0">
+                        <div class="min-w-0 flex-1">
+                            <a :href="f.url" target="_blank" class="text-xs font-medium text-[#1a237e] hover:underline truncate block" x-text="f.name"></a>
+                            <p class="text-[10px] text-gray-400" x-text="f.uploaded_at + ' — ' + (f.uploaded_by || '-')"></p>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <a :href="f.url" target="_blank" class="p-1 text-gray-400 hover:text-[#1a237e] transition-colors" title="Download">
+                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            </a>
+                            @if($canValidate)
+                            <button @click="deleteFile(f)" class="p-1 text-gray-400 hover:text-red-500 transition-colors" title="Hapus">
+                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            </button>
+                            @endif
+                        </div>
+                    </div>
+                </template>
+
+                {{-- Upload --}}
+                @if($canValidate)
+                <div class="mt-2 space-y-2">
+                    <input type="file" class="filepond" id="invoice-filepond"
+                        accept="application/pdf,image/png,image/jpeg"
+                        data-max-file-size="10MB">
+                    <button @click="uploadFile()" :disabled="uploading"
+                        class="w-full py-2.5 bg-[#1a237e] hover:bg-[#283593] text-white text-xs font-bold rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-sm">
+                        <svg x-show="!uploading" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0l-4 4m4-4v12"/>
+                        </svg>
+                        <svg x-show="uploading" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                        </svg>
+                        <span x-text="uploading ? 'Mengunggah...' : 'Upload File'"></span>
+                    </button>
+                </div>
+                @endif
             </div>
 
             {{-- Tombol Validasi Pembayaran --}}
@@ -1078,6 +1138,51 @@ if (!empty($order['item_details'])) {
 @endsection
 
 <script>
+function orderNumberEditor(currentNumber) {
+    return {
+        displayNumber: currentNumber,
+        newNumber: currentNumber,
+        editing: false,
+        saving: false,
+        startEdit() {
+            this.newNumber = this.displayNumber;
+            this.editing = true;
+            this.$nextTick(() => this.$refs.input?.focus());
+        },
+        cancel() {
+            this.editing = false;
+        },
+        async save() {
+            if (this.saving) return;
+            if (!this.newNumber.trim()) return;
+            if (this.newNumber === this.displayNumber) { this.editing = false; return; }
+            this.saving = true;
+            try {
+                const res = await fetch('{{ route("staf.pesanan.update-number", $order["order_id"]) }}', {
+                    method: 'PATCH',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ order_number: this.newNumber })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    Notify.success(data.message, 'Berhasil!');
+                    window.location.href = '{{ url("staf/detail-pesanan") }}' + '/' + data.order_number;
+                } else {
+                    Notify.error(data.message || 'Gagal mengubah nomor pesanan');
+                }
+            } catch (e) {
+                Notify.error('Terjadi kesalahan sistem.');
+            } finally {
+                this.saving = false;
+            }
+        }
+    };
+}
+
 function detailPesananApp() {
     return {
         activeTab: 'detail',
@@ -1235,6 +1340,89 @@ function paymentSection() {
                 Notify.error('Terjadi kesalahan sistem.');
             } finally {
                 this.loading = false;
+            }
+        }
+    };
+}
+
+function invoiceUploader() {
+    return {
+        files: [],
+        uploading: false,
+        pond: null,
+        async init() {
+            await this.loadFiles();
+            this.$nextTick(() => {
+                this.pond = FilePond.find(document.querySelector('#invoice-filepond'));
+                if (this.pond) this.pond.allowMultiple = false;
+            });
+        },
+        async loadFiles() {
+            try {
+                const res = await fetch('{{ route("staf.pesanan.invoice-files", $order["order_id"]) }}', {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const data = await res.json();
+                this.files = data.files || [];
+            } catch (e) {}
+        },
+        async uploadFile() {
+            if (!this.pond) { Notify.error('FilePond belum siap.'); return; }
+            const pondFiles = this.pond.getFiles();
+            if (!pondFiles || pondFiles.length === 0) {
+                Notify.error('Pilih file terlebih dahulu.');
+                return;
+            }
+            this.uploading = true;
+            try {
+                const fd = new FormData();
+                const fileItem = pondFiles[0];
+                fd.append('file', fileItem.file, fileItem.file.name);
+                const res = await fetch('{{ route("staf.pesanan.upload-invoice", $order["order_id"]) }}', {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' },
+                    body: fd,
+                });
+                const data = await res.json();
+                if (data.success) {
+                    this.files.unshift(data.invoice);
+                    this.pond.removeFile(fileItem.id);
+                    Notify.success(data.message, 'Berhasil!');
+                } else {
+                    Notify.error(data.message || 'Gagal upload.');
+                }
+            } catch (e) {
+                Notify.error('Terjadi kesalahan sistem.');
+            } finally {
+                this.uploading = false;
+            }
+        },
+        async deleteFile(file) {
+            const result = await Swal.fire({
+                title: 'Hapus Invoice?',
+                text: 'File ' + file.name + ' akan dihapus.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Ya, Hapus!',
+                cancelButtonText: 'Batal'
+            });
+            if (!result.isConfirmed) return;
+            try {
+                const res = await fetch('{{ route("staf.pesanan.delete-invoice", ["order" => $order["order_id"], "invoiceId" => "__ID__"]) }}'.replace('__ID__', file.id), {
+                    method: 'DELETE',
+                    headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' },
+                });
+                const data = await res.json();
+                if (data.success) {
+                    this.files = this.files.filter(f => f.id !== file.id);
+                    Notify.success(data.message, 'Berhasil!');
+                } else {
+                    Notify.error(data.message || 'Gagal hapus.');
+                }
+            } catch (e) {
+                Notify.error('Terjadi kesalahan sistem.');
             }
         }
     };

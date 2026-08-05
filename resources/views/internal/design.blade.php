@@ -409,35 +409,35 @@
                                 {{-- Mockup Depan & Belakang --}}
                                 <div>
                                     <label class="block text-xs font-semibold text-gray-700 mb-2 uppercase tracking-wider">1. Mockup Depan & Belakang</label>
-                                    <input type="file" class="filepond" id="mockup-pond" name="mockup_files[]" multiple accept="image/*" data-max-file-size="20MB">
+                                    <input type="file" class="design-pond" id="mockup-pond" name="mockup_files[]" multiple accept="image/*" data-max-file-size="20MB">
                                     <p class="text-xs text-gray-400 mt-1">Upload gambar mockup depan & belakang (1 gambar atau pisah)</p>
                                 </div>
 
                                 {{-- Detail Depan --}}
                                 <div>
                                     <label class="block text-xs font-semibold text-gray-700 mb-2 uppercase tracking-wider">2. Detail Depan</label>
-                                    <input type="file" class="filepond" id="detail-depan-pond" name="detail_depan_files[]" multiple accept="image/*" data-max-file-size="20MB">
+                                    <input type="file" class="design-pond" id="detail-depan-pond" name="detail_depan_files[]" multiple accept="image/*" data-max-file-size="20MB">
                                     <p class="text-xs text-gray-400 mt-1">Detail desain bagian depan (multi upload)</p>
                                 </div>
 
                                 {{-- Nama & No Punggung --}}
                                 <div>
                                     <label class="block text-xs font-semibold text-gray-700 mb-2 uppercase tracking-wider">3. Nama & No Punggung</label>
-                                    <input type="file" class="filepond" id="nama-punggung-pond" name="nama_punggung_files[]" multiple accept="image/*" data-max-file-size="20MB">
+                                    <input type="file" class="design-pond" id="nama-punggung-pond" name="nama_punggung_files[]" multiple accept="image/*" data-max-file-size="20MB">
                                     <p class="text-xs text-gray-400 mt-1">Upload nama & nomor punggung (multi upload)</p>
                                 </div>
 
                                 {{-- Detail Sponsor --}}
                                 <div>
                                     <label class="block text-xs font-semibold text-gray-700 mb-2 uppercase tracking-wider">4. Detail Sponsor</label>
-                                    <input type="file" class="filepond" id="detail-sponsor-pond" name="detail_sponsor_files[]" multiple accept="image/*" data-max-file-size="20MB">
+                                    <input type="file" class="design-pond" id="detail-sponsor-pond" name="detail_sponsor_files[]" multiple accept="image/*" data-max-file-size="20MB">
                                     <p class="text-xs text-gray-400 mt-1">Upload semua gambar sponsor (multi upload)</p>
                                 </div>
 
                                 {{-- Pola --}}
                                 <div>
                                     <label class="block text-xs font-semibold text-gray-700 mb-2 uppercase tracking-wider">5. Pola</label>
-                                    <input type="file" class="filepond" id="pola-pond" name="pola_files[]" multiple accept=".cdr,.pdf,.svg,.ai,.eps,.zip,.rar" data-max-file-size="50MB">
+                                    <input type="file" class="design-pond" id="pola-pond" name="pola_files[]" multiple accept=".cdr,.pdf,.svg,.ai,.eps,.zip,.rar" data-max-file-size="50MB">
                                     <p class="text-xs text-gray-400 mt-1">Upload pola jersey/bawahan/jaket (CDR, PDF, SVG, AI, EPS, ZIP)</p>
                                 </div>
 
@@ -514,6 +514,10 @@ function designApp() {
                         stylePanelLayout: 'compact',
                         imagePreviewHeight: 80,
                     };
+
+                    if (id === 'pola-pond') {
+                        opts.allowFileTypeValidation = false;
+                    }
 
                     const pond = FilePond.create(el, opts);
 
@@ -675,7 +679,8 @@ function designApp() {
 
 <style>
 [x-cloak] { display: none !important; }
-input.filepond {
+input.filepond,
+input.design-pond {
     position: absolute;
     width: 1px;
     height: 1px;

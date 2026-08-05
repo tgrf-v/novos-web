@@ -428,65 +428,24 @@
                         </svg>
                     </button>
                 </h4>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" x-show="expandedSpecs">
-                    <template x-for="attr in activeSchema.filter(a => !a.depends_on || !a.depends_on.attribute_id || form.customizations[a.depends_on.attribute_id] === a.depends_on.value)" :key="attr.id">
-                        <div class="space-y-1.5">
-                            <div class="flex items-center justify-between">
-                                <div>
-                                    <span class="text-xs font-semibold text-gray-600" x-text="attr.name"></span>
-                                    <template x-if="attr.system_tag === 'is_size_type' || attr.required">
-                                        <span class="text-red-500 text-xs">*</span>
-                                    </template>
-                                </div>
-                                <template x-if="getAttrGuideImage(attr)">
-                                    <button type="button" @click="showAttrGuide(attr)" class="text-[10px] text-blue-900 font-semibold hover:underline flex items-center gap-0.5">
-                                        <svg class="w-3 h-3 text-blue-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                        </svg>
-                                        Panduan
-                                    </button>
+                <div x-show="expandedSpecs">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <template x-for="attr in specVisibleAttrs.filter(a => a.required)" :key="attr.id">
+                            @include('customer.partials.main-spec-field')
+                        </template>
+                    </div>
+                    <template x-if="specVisibleAttrs.some(a => !a.required)">
+                        <div class="mt-6">
+                            <div class="flex items-center gap-3 mb-3">
+                                <span class="h-px flex-1 bg-gray-200"></span>
+                                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Opsional</span>
+                                <span class="h-px flex-1 bg-gray-200"></span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <template x-for="attr in specVisibleAttrs.filter(a => !a.required)" :key="attr.id">
+                                    @include('customer.partials.main-spec-field')
                                 </template>
                             </div>
-                            <template x-if="attr.type === 'select' || attr.type === 'radio'">
-                                <div>
-                                    <template x-if="attr.system_tag === 'is_size_type'">
-                                        <select
-                                            x-model="form.size"
-                                            @change="onGlobalSizeChange()"
-                                            class="w-full border border-gray-300 p-2 rounded-lg bg-white text-xs outline-none focus:ring-1 focus:ring-[#1a237e]"
-                                        >
-                                            <option value="">- Pilih -</option>
-                                            <template x-for="(opt, oIdx) in (attr.options || [])" :key="oIdx">
-                                                <option :value="opt.value" x-text="opt.value"></option>
-                                            </template>
-                                        </select>
-                                    </template>
-                                    <template x-if="attr.system_tag !== 'is_size_type'">
-                                        <select
-                                            x-model="form.customizations[attr.id]"
-                                            class="w-full border border-gray-300 p-2 rounded-lg bg-white text-xs outline-none focus:ring-1 focus:ring-[#1a237e]"
-                                        >
-                                            <option value="">- Pilih -</option>
-                                            <template x-for="(opt, oIdx) in (attr.options || [])" :key="oIdx">
-                                                <option :value="opt.value" x-text="opt.value"></option>
-                                            </template>
-                                        </select>
-                                    </template>
-                                    <template x-if="getSelectedOptionPrice(attr) > 0">
-                                        <div class="mt-1 flex items-center gap-1 text-[10px] text-emerald-600 font-semibold">
-                                            <span x-text="'+ ' + formatRupiah(getSelectedOptionPrice(attr))"></span>
-                                        </div>
-                                    </template>
-                                </div>
-                            </template>
-                            <template x-if="attr.type === 'text'">
-                                <input
-                                    type="text"
-                                    x-model="form.customizations[attr.id]"
-                                    class="w-full border border-gray-300 p-2 rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#1a237e]"
-                                    :placeholder="'Masukkan ' + attr.name"
-                                >
-                            </template>
                         </div>
                     </template>
                 </div>
@@ -553,10 +512,6 @@
                                             </div>
                                             <!-- Badges -->
                                             <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                                                <!-- Size Badge -->
-                                                <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold border border-slate-200">
-                                                    Size <span x-text="item.size || '-'"></span>
-                                                </span>
                                                 <!-- Set Bawahan Badge if Jersey and selected -->
                                                 <template x-if="selectedCategoryName.toLowerCase() === 'jersey' && item.customizations['set_bawahan'] === 'Ya' && item.customizations['tipe_bawahan']">
                                                     <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-50 text-[#1a237e] text-[10px] font-bold border border-indigo-100">
@@ -596,16 +551,6 @@
                         
                         <!-- Main Tools -->
                         <div class="flex items-center gap-2 w-full sm:w-auto">
-                            <div class="flex-1 sm:flex-initial flex items-center gap-1.5 bg-gray-800 border border-gray-700 rounded-lg p-1">
-                                <span class="text-[10px] text-gray-400 font-semibold px-1">Ukuran:</span>
-                                <select x-model="bulkForm.size" @change="applyBulkSize()" class="bg-transparent text-white text-xs outline-none cursor-pointer pr-2 w-full sm:w-auto">
-                                    <option value="" class="bg-gray-800">-- Pilih --</option>
-                                    <template x-for="opt in sizeOptions" :key="opt.value">
-                                        <option :value="opt.value" class="bg-gray-800" x-text="opt.value"></option>
-                                    </template>
-                                </select>
-                            </div>
-
                             <button type="button" @click="openOverrideModal(null)" class="flex-1 sm:flex-initial bg-[#1a237e] hover:bg-[#283593] text-white font-bold px-3 py-1.5 rounded-lg transition-colors shadow flex items-center justify-center gap-1 cursor-pointer">
                                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
                                 Kustom Atribut
@@ -1272,6 +1217,7 @@
                         <span class="text-gray-700 font-semibold">Total</span>
                         <span class="text-xl font-bold text-[#1a237e]" x-text="formatRupiah(estimasiTotal)"></span>
                     </div>
+                    <p class="text-[10px] sm:text-xs text-gray-400 mt-1.5">*Belum termasuk ongkos kirim.</p>
                 </div>
             </div>
         </div>
@@ -2115,6 +2061,10 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
         get activeSchema() {
             const cat = this.categories.find(c => c.id == this.selectedCategoryId);
             return (cat && cat.attributes_schema) ? cat.attributes_schema : [];
+        },
+
+        get specVisibleAttrs() {
+            return this.activeSchema.filter(a => !a.depends_on || !a.depends_on.attribute_id || this.form.customizations[a.depends_on.attribute_id] === a.depends_on.value);
         },
         
         get sizeOptions() {

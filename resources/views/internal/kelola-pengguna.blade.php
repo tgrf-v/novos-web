@@ -549,66 +549,73 @@
             renderTable(filteredUsers);
         }
 
+        async function handleTambahSubmit(formEl) {
+            const btn = document.getElementById('btnTambah');
+            const spinner = document.getElementById('spinnerTambah');
+            const btnText = document.getElementById('btnTextTambah');
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            btnText.textContent = 'Menyimpan...';
+            const formData = new FormData(formEl);
+            const pond = FilePond.find(document.querySelector('#formTambah .filepond'));
+            if (pond) {
+                pond.getFiles().forEach(f => {
+                    if (f.file instanceof File) formData.append('avatar', f.file, f.file.name);
+                });
+            }
+            const result = await submitForm('formTambah', '{{ route("staf.kelola-pengguna.store") }}', 'POST', formData);
+            spinner.classList.add('hidden');
+            btn.disabled = false;
+            btnText.textContent = 'Simpan';
+            if (result) {
+                Notify.success(result.message);
+                refreshTable();
+            }
+        }
+
+        async function handleEditSubmit(formEl) {
+            const btn = document.getElementById('btnEdit');
+            const spinner = document.getElementById('spinnerEdit');
+            const btnText = document.getElementById('btnTextEdit');
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            btnText.textContent = 'Menyimpan...';
+            const id = document.getElementById('editId').value;
+            const formData = new FormData(formEl);
+            const pond = FilePond.find(document.querySelector('#formEdit .filepond'));
+            if (pond) {
+                pond.getFiles().forEach(f => {
+                    if (f.file instanceof File) formData.append('avatar', f.file, f.file.name);
+                });
+            }
+            formData.set('_method', 'PUT');
+            const result = await submitForm('formEdit', `{{ url('staf/kelola-pengguna') }}/${id}`, 'POST', formData);
+            spinner.classList.add('hidden');
+            btn.disabled = false;
+            btnText.textContent = 'Simpan';
+            if (result) {
+                Notify.success(result.message);
+                refreshTable();
+            }
+        }
+
         function initKelolaPengguna() {
             renderStats();
             renderTable(__users);
             document.getElementById('searchInput').addEventListener('input', applyFilters);
             document.getElementById('roleFilter').addEventListener('change', applyFilters);
 
-            const formTambah = document.getElementById('formTambah');
-            if (formTambah) {
-                formTambah.addEventListener('submit', async function(e) {
-                    e.preventDefault();
-                    const btn = document.getElementById('btnTambah');
-                    const spinner = document.getElementById('spinnerTambah');
-                    const btnText = document.getElementById('btnTextTambah');
-                    btn.disabled = true;
-                    spinner.classList.remove('hidden');
-                    btnText.textContent = 'Menyimpan...';
-                    const formData = new FormData(this);
-                    const pond = FilePond.find(document.querySelector('#formTambah .filepond'));
-                    if (pond) {
-                        pond.getFiles().forEach(f => {
-                            if (f.file instanceof File) formData.append('avatar', f.file, f.file.name);
-                        });
-                    }
-                    const result = await submitForm(this.id, '{{ route("staf.kelola-pengguna.store") }}', 'POST', formData);
-                    spinner.classList.add('hidden');
-                    btn.disabled = false;
-                    btnText.textContent = 'Simpan';
-                    if (result) {
-                        Notify.success(result.message);
-                        refreshTable();
-                    }
-                });
-            }
-
-            const formEdit = document.getElementById('formEdit');
-            if (formEdit) {
-                formEdit.addEventListener('submit', async function(e) {
-                    e.preventDefault();
-                    const btn = document.getElementById('btnEdit');
-                    const spinner = document.getElementById('spinnerEdit');
-                    const btnText = document.getElementById('btnTextEdit');
-                    btn.disabled = true;
-                    spinner.classList.remove('hidden');
-                    btnText.textContent = 'Menyimpan...';
-                    const id = document.getElementById('editId').value;
-                    const formData = new FormData(this);
-                    const pond = FilePond.find(document.querySelector('#formEdit .filepond'));
-                    if (pond) {
-                        pond.getFiles().forEach(f => {
-                            if (f.file instanceof File) formData.append('avatar', f.file, f.file.name);
-                        });
-                    }
-                    formData.set('_method', 'PUT');
-                    const result = await submitForm(this.id, `{{ url('staf/kelola-pengguna') }}/${id}`, 'POST', formData);
-                    spinner.classList.add('hidden');
-                    btn.disabled = false;
-                    btnText.textContent = 'Simpan';
-                    if (result) {
-                        Notify.success(result.message);
-                        refreshTable();
+            if (!window.__kelolaPenggunaFormsBound) {
+                window.__kelolaPenggunaFormsBound = true;
+                document.addEventListener('submit', function(e) {
+                    const form = e.target;
+                    if (!form || form.nodeName !== 'FORM') return;
+                    if (form.id === 'formTambah') {
+                        e.preventDefault();
+                        handleTambahSubmit(form);
+                    } else if (form.id === 'formEdit') {
+                        e.preventDefault();
+                        handleEditSubmit(form);
                     }
                 });
             }
@@ -620,14 +627,17 @@
             initKelolaPengguna();
         }
 
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                document.querySelectorAll('.modal-wrapper.active').forEach(el => {
-                    el.classList.remove('active');
-                    document.body.style.overflow = '';
-                });
-            }
-        });
+        if (!window.__kelolaPenggunaKeydownBound) {
+            window.__kelolaPenggunaKeydownBound = true;
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    document.querySelectorAll('.modal-wrapper.active').forEach(el => {
+                        el.classList.remove('active');
+                        document.body.style.overflow = '';
+                    });
+                }
+            });
+        }
 
         function openModal(id) {
             const modal = document.getElementById(id);

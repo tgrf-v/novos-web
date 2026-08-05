@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AssignOrderRequest;
 use App\Http\Requests\UpdateOrderStatusRequest;
 use App\Models\Order;
+use App\Models\OrderInvoice;
 use App\Models\OrderItemDetail;
 use App\Models\OrderStatusHistory;
 use App\Models\User;
@@ -2392,6 +2393,64 @@ class OrderController extends Controller
         return response()->json(['success' => true, 'message' => 'Catatan SPK berhasil diperbarui.']);
     }
 
+    public function uploadInvoice(Request $request, Order $order)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:pdf,png,jpg,jpeg|max:10240',
+        ]);
+
+        $file = $request->file('file');
+        $filePath = $file->store('invoices/' . $order->order_number, 'public');
+
+        $invoice = OrderInvoice::create([
+            'order_id' => $order->id,
+            'file_path' => $filePath,
+            'file_name' => $file->getClientOriginalName(),
+            'file_size' => $file->getSize(),
+            'file_type' => $file->getClientOriginalExtension(),
+            'uploaded_by' => auth()->id(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Invoice berhasil diupload.',
+            'invoice' => [
+                'id' => $invoice->id,
+                'name' => $invoice->file_name,
+                'size' => $invoice->file_size,
+                'type' => $invoice->file_type,
+                'url' => asset('storage/' . $invoice->file_path),
+                'uploaded_at' => $invoice->created_at->format('d/m/Y H:i'),
+                'uploaded_by' => $invoice->uploader?->name,
+            ],
+        ]);
+    }
+
+    public function invoiceFiles(Order $order)
+    {
+        $files = $order->invoices()->with('uploader')->latest()->get()->map(fn($inv) => [
+            'id' => $inv->id,
+            'name' => $inv->file_name,
+            'size' => $inv->file_size,
+            'type' => $inv->file_type,
+            'url' => asset('storage/' . $inv->file_path),
+            'uploaded_at' => $inv->created_at->format('d/m/Y H:i'),
+            'uploaded_by' => $inv->uploader?->name,
+        ]);
+
+        return response()->json(['files' => $files]);
+    }
+
+    public function deleteInvoice(Order $order, $invoiceId)
+    {
+        $invoice = $order->invoices()->findOrFail($invoiceId);
+
+        \Illuminate\Support\Facades\Storage::disk('public')->delete($invoice->file_path);
+        $invoice->delete();
+
+        return response()->json(['success' => true, 'message' => 'Invoice berhasil dihapus.']);
+    }
+
     public function updateItems(Request $request, Order $order)
     {
         $request->validate([
@@ -2463,6 +2522,28 @@ class OrderController extends Controller
         });
 
         return response()->json(['success' => true, 'message' => 'Detail item pesanan & harga invoice berhasil diperbarui.']);
+    }
+
+    public function updateOrderNumber(Request $request, Order $order)
+    {
+        $request->validate([
+            'order_number' => 'required|string|max:50|unique:orders,order_number,' . $order->id,
+        ]);
+
+        try {
+            $order->update(['order_number' => $request->order_number]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Nomor pesanan gagal diubah. Mungkin terjadi konflik, coba nomor lain.',
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Nomor pesanan berhasil diubah.',
+            'order_number' => $request->order_number,
+        ]);
     }
 
     /**
