@@ -22,6 +22,7 @@ function badge($status) {
         'menunggu_acc' => ['Menunggu ACC', 'bg-orange-100 text-orange-700'],
         'menunggu_spk' => ['Menunggu SPK', 'bg-yellow-100 text-yellow-700'],
         'tahap_produksi' => ['Produksi', 'bg-purple-100 text-purple-700'],
+        'pelunasan' => ['Pelunasan', 'bg-yellow-100 text-yellow-700'],
         'selesai' => ['Selesai', 'bg-green-100 text-green-700'],
     ];
     $m = $map[$status] ?? [$status, 'bg-gray-100 text-gray-700'];
@@ -57,6 +58,7 @@ function rupiah($n) {
                         <option value="menunggu_acc" {{ $activeFilter === 'menunggu_acc' ? 'selected' : '' }}>Menunggu ACC</option>
                         <option value="menunggu_spk" {{ $activeFilter === 'menunggu_spk' ? 'selected' : '' }}>Menunggu SPK</option>
                         <option value="tahap_produksi" {{ $activeFilter === 'tahap_produksi' ? 'selected' : '' }}>Produksi</option>
+                        <option value="pelunasan" {{ $activeFilter === 'pelunasan' ? 'selected' : '' }}>Pelunasan</option>
                         <option value="selesai" {{ $activeFilter === 'selesai' ? 'selected' : '' }}>Selesai</option>
                     </select>
                 </div>
@@ -256,6 +258,7 @@ function rupiah($n) {
             'menunggu_acc' => 'bg-orange-500',
             'menunggu_spk' => 'bg-yellow-500',
             'tahap_produksi' => 'bg-purple-500',
+            'pelunasan' => 'bg-yellow-500',
             'selesai' => 'bg-green-500',
         ];
         @endphp

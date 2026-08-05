@@ -206,6 +206,12 @@ class ProductionController extends Controller
         $newOrderStatus = $mapping['order_status'];
         $newStage = $mapping['stage'];
 
+        if ($data['action'] === 'selesai_qc') {
+            $payment = $order->payment;
+            $paymentLunas = $payment && in_array($payment->status, ['success', 'lunas']);
+            $newOrderStatus = $paymentLunas ? 'selesai' : 'pelunasan';
+        }
+
         DB::transaction(function () use ($order, $newOrderStatus, $newStage, $data, $user) {
             $updateData = ['status' => $newOrderStatus];
 
@@ -230,12 +236,20 @@ class ProductionController extends Controller
 
         $notifType = str_starts_with($data['action'], 'selesai') ? 'production_done' : 'production_update';
 
+        $staffTitle = $newOrderStatus === 'selesai'
+            ? 'Pesanan Selesai'
+            : ($newOrderStatus === 'pelunasan' ? 'Menunggu Pelunasan' : 'Update Produksi');
+
+        $staffMessage = $newOrderStatus === 'selesai'
+            ? "Pesanan <strong>{$order->order_number}</strong> telah selesai diproduksi."
+            : ($newOrderStatus === 'pelunasan'
+                ? "Pesanan <strong>{$order->order_number}</strong> telah selesai diproduksi, menunggu validasi pelunasan."
+                : "Produksi pesanan <strong>{$order->order_number}</strong> telah diupdate oleh <strong>{$user->name}</strong>.");
+
         Notification::sendToAllStaff(
             $notifType,
-            $newOrderStatus === 'selesai' ? 'Pesanan Selesai' : 'Update Produksi',
-            $newOrderStatus === 'selesai'
-                ? "Pesanan <strong>{$order->order_number}</strong> telah selesai diproduksi."
-                : "Produksi pesanan <strong>{$order->order_number}</strong> telah diupdate oleh <strong>{$user->name}</strong>.",
+            $staffTitle,
+            $staffMessage,
             [
                 'initials' => collect(explode(' ', $user->name))->map(fn($w) => substr($w, 0, 1))->take(2)->implode(''),
                 'role' => $user->role->name,
@@ -245,12 +259,14 @@ class ProductionController extends Controller
             ]
         );
 
-        if ($newOrderStatus === 'selesai') {
+        if ($newOrderStatus === 'selesai' || $newOrderStatus === 'pelunasan') {
             Notification::sendToCustomer(
                 $order->user_id,
                 'production_done',
-                'Pesanan Selesai',
-                'Pesanan ' . $order->order_number . ' telah selesai diproduksi dan siap untuk dikirim/diambil.',
+                $newOrderStatus === 'selesai' ? 'Pesanan Selesai' : 'Menunggu Pelunasan',
+                $newOrderStatus === 'selesai'
+                    ? 'Pesanan ' . $order->order_number . ' telah selesai diproduksi dan siap untuk dikirim/diambil.'
+                    : 'Pesanan ' . $order->order_number . ' telah selesai diproduksi. Silakan lakukan pelunasan agar pesanan dianggap selesai.',
                 [
                     'order_number' => $order->order_number,
                 ]
@@ -261,7 +277,9 @@ class ProductionController extends Controller
             'success' => true,
             'message' => $newOrderStatus === 'selesai'
                 ? 'Pesanan selesai diproduksi.'
-                : 'Status produksi berhasil diperbarui.',
+                : ($newOrderStatus === 'pelunasan'
+                    ? 'Produksi selesai, menunggu validasi pelunasan.'
+                    : 'Status produksi berhasil diperbarui.'),
             'production_stage' => $newStage,
             'status' => $newOrderStatus,
             'target_stage' => $data['action'] === 'revisi_qc' ? ($data['target_stage'] ?? 'jahit') : null,

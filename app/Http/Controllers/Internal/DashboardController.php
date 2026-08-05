@@ -16,8 +16,8 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        $totalOrders = Order::whereIn('status', ['menunggu_pembayaran', 'dikonfirmasi', 'disetujui', 'di_design', 'siap_cetak', 'diproduksi', 'selesai'])->count();
-        $totalLastWeek = Order::whereIn('status', ['menunggu_pembayaran', 'dikonfirmasi', 'disetujui', 'di_design', 'siap_cetak', 'diproduksi', 'selesai'])
+        $totalOrders = Order::whereIn('status', ['menunggu_pembayaran', 'dikonfirmasi', 'disetujui', 'di_design', 'siap_cetak', 'diproduksi', 'pelunasan', 'selesai'])->count();
+        $totalLastWeek = Order::whereIn('status', ['menunggu_pembayaran', 'dikonfirmasi', 'disetujui', 'di_design', 'siap_cetak', 'diproduksi', 'pelunasan', 'selesai'])
             ->whereBetween('created_at', [now()->subWeek()->startOfWeek(), now()->subWeek()->endOfWeek()])
             ->count();
         $totalTrend = $totalOrders - $totalLastWeek;
@@ -47,7 +47,7 @@ class DashboardController extends Controller
         $completedTrend = $completedToday - $completedYesterday;
 
         $recentOrders = Order::with(['user', 'designRequest'])
-            ->whereIn('status', ['menunggu_pembayaran', 'dikonfirmasi', 'disetujui', 'di_design', 'siap_cetak', 'diproduksi', 'selesai'])
+            ->whereIn('status', ['menunggu_pembayaran', 'dikonfirmasi', 'disetujui', 'di_design', 'siap_cetak', 'diproduksi', 'pelunasan', 'selesai'])
             ->latest()
             ->take(5)
             ->get();
@@ -104,15 +104,15 @@ class DashboardController extends Controller
         $lastMonthStart = now()->subMonth()->startOfMonth();
         $lastMonthEnd = now()->subMonth()->endOfMonth();
 
-        $totalOrders = Order::whereIn('status', ['menunggu_pembayaran', 'dikonfirmasi', 'disetujui', 'di_design', 'siap_cetak', 'diproduksi', 'selesai'])->count();
-        $lastMonthOrders = Order::whereIn('status', ['menunggu_pembayaran', 'dikonfirmasi', 'disetujui', 'di_design', 'siap_cetak', 'diproduksi', 'selesai'])
+        $totalOrders = Order::whereIn('status', ['menunggu_pembayaran', 'dikonfirmasi', 'disetujui', 'di_design', 'siap_cetak', 'diproduksi', 'pelunasan', 'selesai'])->count();
+        $lastMonthOrders = Order::whereIn('status', ['menunggu_pembayaran', 'dikonfirmasi', 'disetujui', 'di_design', 'siap_cetak', 'diproduksi', 'pelunasan', 'selesai'])
             ->whereBetween('created_at', [$lastMonthStart, $lastMonthEnd])->count();
 
         $totalRevenue = Payment::where('status', 'success')->sum('amount');
         $lastMonthRevenue = Payment::where('status', 'success')
             ->whereBetween('created_at', [$lastMonthStart, $lastMonthEnd])->sum('amount');
 
-        $activeCustomers = Order::whereIn('status', ['menunggu_pembayaran', 'dikonfirmasi', 'disetujui', 'di_design', 'siap_cetak', 'diproduksi', 'selesai'])
+        $activeCustomers = Order::whereIn('status', ['menunggu_pembayaran', 'dikonfirmasi', 'disetujui', 'di_design', 'siap_cetak', 'diproduksi', 'pelunasan', 'selesai'])
             ->where('created_at', '>=', now()->subDays(30))
             ->distinct('user_id')->count('user_id');
 
