@@ -1672,13 +1672,10 @@ class OrderController extends Controller
             $savedPath = $tempDir . '/' . $filename;
             $writer->save($savedPath);
 
-            $publicUrl  = url('storage/spk-temp/' . $filename);
-            $sheetTitle = $order->order_number . ' - Detail Pesanan';
-            $sheetsUrl  = 'https://docs.google.com/spreadsheets/d/create'
-                        . '?title=' . urlencode($sheetTitle)
-                        . '&importUrl=' . urlencode($publicUrl);
+            $publicUrl = url('storage/spk-temp/' . $filename);
+            $viewerUrl = 'https://docs.google.com/viewer?url=' . urlencode($publicUrl);
 
-            return redirect($sheetsUrl);
+            return redirect($viewerUrl);
         }
 
         // Default mode: download
