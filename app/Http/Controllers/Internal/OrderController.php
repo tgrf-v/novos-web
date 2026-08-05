@@ -929,7 +929,7 @@ class OrderController extends Controller
 
     public function exportCsv(Order $order)
     {
-        $order->load('itemDetails');
+        $order->load(['itemDetails', 'designRequest']);
 
         $filename = $order->order_number . '-detail-items.csv';
 
@@ -947,15 +947,56 @@ class OrderController extends Controller
             // Header
             fputcsv($handle, ['No Punggung', 'Nama Punggung', 'Model Lengan', 'Size', 'Keterangan']);
 
+            $spkFields = $this->resolveSpkFields($order);
+            $majorityBahan = $spkFields['bahan'] ?? strtoupper(trim($order->designRequest?->material ?? '-'));
+            $majorityKerah = $spkFields['kerah'] ?? strtoupper(trim($order->designRequest?->collar_style ?? '-'));
+            $majorityPotongan = $spkFields['jenis_potongan'] ?? strtoupper(trim($order->designRequest?->jenis_potongan ?? '-'));
+            $majorityLengan = $spkFields['lengan_jahitan'] ?? strtoupper(trim($order->designRequest?->lengan_jahitan ?? '-'));
+
             // Data
             if ($order->itemDetails && $order->itemDetails->isNotEmpty()) {
                 foreach ($order->itemDetails as $detail) {
+                    $diffs = [];
+
+                    $itemBahan = $detail->customizations['jenis_bahan'] ?? null;
+                    if ($itemBahan && strtoupper(trim($itemBahan)) !== $majorityBahan) {
+                        $diffs[] = ucwords(strtolower(trim($itemBahan)));
+                    }
+
+                    $itemKerah = $detail->customizations['jenis_kerah'] ?? null;
+                    if ($itemKerah && strtoupper(trim($itemKerah)) !== $majorityKerah) {
+                        $diffs[] = ucwords(strtolower(trim($itemKerah)));
+                    }
+
+                    $itemPotongan = $detail->customizations['jenis_pola'] ?? null;
+                    if ($itemPotongan && strtoupper(trim($itemPotongan)) !== $majorityPotongan) {
+                        $diffs[] = ucwords(strtolower(trim($itemPotongan)));
+                    }
+
+                    $itemLengan = $detail->customizations['lengan'] ?? null;
+                    if ($itemLengan && strtoupper(trim($itemLengan)) !== $majorityLengan) {
+                        $diffs[] = ucwords(strtolower(trim($itemLengan)));
+                    }
+
+                    foreach (\App\Models\Category::optionalAttributeIds() as $optAttrId) {
+                        $optVal = $detail->customizations[$optAttrId] ?? null;
+                        if ($optVal && trim($optVal) !== '' && trim($optVal) !== '-') {
+                            $diffs[] = trim($optVal);
+                        }
+                    }
+
+                    if ($detail->keterangan) {
+                        $diffs[] = trim($detail->keterangan);
+                    }
+
+                    $keteranganStr = !empty($diffs) ? implode(', ', array_values(array_unique($diffs))) : '-';
+
                     fputcsv($handle, [
                         $detail->no_punggung ?? '',
                         $detail->nama_punggung ?? '',
                         $detail->model_lengan ?? '',
                         $detail->size ?? '',
-                        $detail->keterangan ?? '',
+                        $keteranganStr,
                     ]);
                 }
             }
@@ -1497,9 +1538,50 @@ class OrderController extends Controller
         $sheet->getStyle('L4:P4')->applyFromArray($borderThin);
         $sheet->getRowDimension(4)->setRowHeight(20);
 
+        $spkFields = $this->resolveSpkFields($order);
+        $majorityBahan = $spkFields['bahan'] ?? strtoupper(trim($order->designRequest?->material ?? '-'));
+        $majorityKerah = $spkFields['kerah'] ?? strtoupper(trim($order->designRequest?->collar_style ?? '-'));
+        $majorityPotongan = $spkFields['jenis_potongan'] ?? strtoupper(trim($order->designRequest?->jenis_potongan ?? '-'));
+        $majorityLengan = $spkFields['lengan_jahitan'] ?? strtoupper(trim($order->designRequest?->lengan_jahitan ?? '-'));
+
         $rightRow = 5;
         if ($order->itemDetails && $order->itemDetails->isNotEmpty()) {
             foreach ($order->itemDetails as $index => $detail) {
+                $diffs = [];
+
+                $itemBahan = $detail->customizations['jenis_bahan'] ?? null;
+                if ($itemBahan && strtoupper(trim($itemBahan)) !== $majorityBahan) {
+                    $diffs[] = ucwords(strtolower(trim($itemBahan)));
+                }
+
+                $itemKerah = $detail->customizations['jenis_kerah'] ?? null;
+                if ($itemKerah && strtoupper(trim($itemKerah)) !== $majorityKerah) {
+                    $diffs[] = ucwords(strtolower(trim($itemKerah)));
+                }
+
+                $itemPotongan = $detail->customizations['jenis_pola'] ?? null;
+                if ($itemPotongan && strtoupper(trim($itemPotongan)) !== $majorityPotongan) {
+                    $diffs[] = ucwords(strtolower(trim($itemPotongan)));
+                }
+
+                $itemLengan = $detail->customizations['lengan'] ?? null;
+                if ($itemLengan && strtoupper(trim($itemLengan)) !== $majorityLengan) {
+                    $diffs[] = ucwords(strtolower(trim($itemLengan)));
+                }
+
+                foreach (\App\Models\Category::optionalAttributeIds() as $optAttrId) {
+                    $optVal = $detail->customizations[$optAttrId] ?? null;
+                    if ($optVal && trim($optVal) !== '' && trim($optVal) !== '-') {
+                        $diffs[] = trim($optVal);
+                    }
+                }
+
+                if ($detail->keterangan) {
+                    $diffs[] = trim($detail->keterangan);
+                }
+
+                $keteranganStr = !empty($diffs) ? implode(', ', array_values(array_unique($diffs))) : '-';
+
                 $sheet->setCellValue('L' . $rightRow, $index + 1);
                 $sheet->getStyle('L' . $rightRow)->applyFromArray($styleCenter);
 
@@ -1512,7 +1594,7 @@ class OrderController extends Controller
                 $sheet->setCellValue('O' . $rightRow, $detail->size ?? '-');
                 $sheet->getStyle('O' . $rightRow)->applyFromArray($styleCenter);
 
-                $sheet->setCellValue('P' . $rightRow, $detail->keterangan ?? '-');
+                $sheet->setCellValue('P' . $rightRow, $keteranganStr);
                 $sheet->getStyle('P' . $rightRow)->applyFromArray($styleValue);
 
                 $sheet->getStyle('L' . $rightRow . ':P' . $rightRow)->applyFromArray($borderThin);
