@@ -264,30 +264,31 @@
                                 <span class="text-xs text-gray-500">Nama Tim</span>
                                 <span class="text-sm font-medium text-gray-900" x-text="selectedOrder?.design_request?.team_name || 'Katalog'"></span>
                             </div>
-                            {{-- Grid Spesifikasi Dinamis --}}
-                            <div class="border-t border-b border-gray-100 py-4">
-                                <template x-if="getOrderSpecs(selectedOrder).length > 0">
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-y-3 gap-x-6">
-                                        <template x-for="(spec, sIdx) in getOrderSpecs(selectedOrder)" :key="sIdx">
-                                            <div>
-                                                <span class="text-xs text-gray-500 block mb-0.5" x-text="spec.label"></span>
-                                                <span class="text-sm font-medium text-gray-900" x-text="spec.value"></span>
-                                            </div>
-                                        </template>
-                                        <div>
-                                            <span class="text-xs text-gray-500 block mb-0.5">Jumlah</span>
-                                            <span class="text-sm font-medium text-gray-900" x-text="(selectedOrder?.order_items ? totalQty(selectedOrder.order_items) : '-') + ' pcs'"></span>
-                                        </div>
-                                    </div>
-                                </template>
-                                <template x-if="getOrderSpecs(selectedOrder).length === 0">
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-y-3 gap-x-6">
-                                        <div>
-                                            <span class="text-xs text-gray-500 block mb-0.5">Jumlah</span>
-                                            <span class="text-sm font-medium text-gray-900" x-text="(selectedOrder?.order_items ? totalQty(selectedOrder.order_items) : '-') + ' pcs'"></span>
-                                        </div>
-                                    </div>
-                                </template>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-6 border-t border-b border-gray-100 py-4">
+                                <div>
+                                    <span class="text-xs text-gray-500 block mb-0.5">Bahan Jersey</span>
+                                    <span class="text-sm font-medium text-gray-900" x-text="selectedOrder?.design_request?.material || '-'"></span>
+                                </div>
+                                <div>
+                                    <span class="text-xs text-gray-500 block mb-0.5">Kerah</span>
+                                    <span class="text-sm font-medium text-gray-900" x-text="selectedOrder?.design_request?.collar_style || '-'"></span>
+                                </div>
+                                <div>
+                                    <span class="text-xs text-gray-500 block mb-0.5">Jenis Potongan</span>
+                                    <span class="text-sm font-medium text-gray-900" x-text="getJenisPotongan()"></span>
+                                </div>
+                                <div>
+                                    <span class="text-xs text-gray-500 block mb-0.5">Pola Jahitan</span>
+                                    <span class="text-sm font-medium text-gray-900" x-text="selectedOrder?.design_request?.pattern || '-'"></span>
+                                </div>
+                                <div>
+                                    <span class="text-xs text-gray-500 block mb-0.5">Model Lengan & Jahitan</span>
+                                    <span class="text-sm font-medium text-gray-900" x-text="getLenganJahitan()"></span>
+                                </div>
+                                <div>
+                                    <span class="text-xs text-gray-500 block mb-0.5">Jumlah</span>
+                                    <span class="text-sm font-medium text-gray-900" x-text="(selectedOrder?.order_items ? totalQty(selectedOrder.order_items) : '-') + ' pcs'"></span>
+                                </div>
                             </div>
 
                             <template x-if="selectedOrder?.item_details?.length">
@@ -1709,59 +1710,6 @@ function profileDashboard(orders = [], user = {}, initialAddresses = [], initial
 
         closeDetail() {
             this.selectedOrder = null;
-        },
-
-        getOrderSpecs(order) {
-            if (!order || !order.design_request) return [];
-
-            const dr = order.design_request;
-            // customizations bisa berupa object JSON dari kolom DB
-            const cust = (typeof dr.customizations === 'string')
-                ? JSON.parse(dr.customizations || '{}')
-                : (dr.customizations || {});
-
-            const labelMap = [
-                { keys: ['jenis_kerah', 'kerah', 'collar_style'],       label: 'Jenis Kerah' },
-                { keys: ['jenis_bahan', 'bahan', 'material'],            label: 'Bahan Jersey' },
-                { keys: ['jenis_pola', 'pola_jahitan', 'pattern'],       label: 'Jenis Pola' },
-                { keys: ['lengan', 'lengan_jahitan', 'model_lengan'],    label: 'Lengan' },
-                { keys: ['saku'],                                        label: 'Saku' },
-                { keys: ['kerah_manset_knit'],                           label: 'Kerah Manset Knit' },
-                { keys: ['logo_timbul'],                                 label: 'Logo Timbul' },
-                { keys: ['sablon'],                                      label: 'Sablon' },
-                { keys: ['sponsor', 'detail_sponsor'],                   label: 'Sponsor' },
-            ];
-
-            const specs = [];
-            for (const mapping of labelMap) {
-                // Cari nilai: coba dari customizations dulu, lalu dari kolom langsung di design_request
-                let val = null;
-                for (const key of mapping.keys) {
-                    if (cust[key] !== undefined && cust[key] !== null && cust[key] !== '') {
-                        val = cust[key];
-                        break;
-                    }
-                    if (dr[key] !== undefined && dr[key] !== null && dr[key] !== '') {
-                        val = dr[key];
-                        break;
-                    }
-                }
-                if (val !== null) {
-                    specs.push({ label: mapping.label, value: String(val) });
-                }
-            }
-
-            // Jika customizations punya key lain yang belum dipetakan, tambahkan juga
-            const mappedKeys = new Set(labelMap.flatMap(m => m.keys));
-            const skipKeys = new Set(['size', 'ukuran', 'items', 'catatan', 'total_qty', 'base_price_per_pcs', 'size_price_modifiers', 'estimasi_total', 'team_name', 'nama_pemesan', 'nama_artikel', 'detail_sponsor', 'jenis_kerah', 'kerah', 'collar_style', 'jenis_bahan', 'bahan', 'material', 'jenis_pola', 'pola_jahitan', 'pattern', 'lengan', 'lengan_jahitan', 'model_lengan', 'saku', 'kerah_manset_knit', 'logo_timbul', 'sablon', 'sponsor']);
-            for (const [key, value] of Object.entries(cust)) {
-                if (!skipKeys.has(key) && value !== null && value !== '' && value !== undefined) {
-                    const label = key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-                    specs.push({ label, value: String(value) });
-                }
-            }
-
-            return specs;
         },
  
         openReviewModal(order, initialRating = null) {
