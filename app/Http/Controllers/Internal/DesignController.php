@@ -275,15 +275,7 @@ class DesignController extends Controller
                 continue;
             }
             $col = $tagToColumn[$tag] ?? null;
-            $fallback = '-';
-            if ($order->designRequest) {
-                $cust = $order->designRequest->customizations;
-                if (is_array($cust) && isset($cust[$attrId]) && $cust[$attrId] !== '' && $cust[$attrId] !== null) {
-                    $fallback = $cust[$attrId];
-                } elseif ($col && !empty($order->designRequest->{$col}) && $order->designRequest->{$col} !== '-') {
-                    $fallback = $order->designRequest->{$col};
-                }
-            }
+            $fallback = $col && $order->designRequest ? ($order->designRequest->{$col} ?? '-') : '-';
             $results[$attrId] = $this->resolveMajorityValue($order, $attrId, $fallback);
         }
         return $results;
