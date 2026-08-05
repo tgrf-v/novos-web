@@ -267,23 +267,23 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-6 border-t border-b border-gray-100 py-4">
                                 <div>
                                     <span class="text-xs text-gray-500 block mb-0.5">Bahan Jersey</span>
-                                    <span class="text-sm font-medium text-gray-900" x-text="selectedOrder?.design_request?.material || '-'"></span>
+                                    <span class="text-sm font-medium text-gray-900" x-text="getDesignValue(['jenis_bahan', 'bahan'], 'material', ['Jenis Bahan', 'Bahan'])"></span>
                                 </div>
                                 <div>
                                     <span class="text-xs text-gray-500 block mb-0.5">Kerah</span>
-                                    <span class="text-sm font-medium text-gray-900" x-text="selectedOrder?.design_request?.collar_style || '-'"></span>
+                                    <span class="text-sm font-medium text-gray-900" x-text="getDesignValue(['jenis_kerah', 'kerah'], 'collar_style', ['Jenis Kerah'])"></span>
                                 </div>
                                 <div>
                                     <span class="text-xs text-gray-500 block mb-0.5">Jenis Potongan</span>
-                                    <span class="text-sm font-medium text-gray-900" x-text="getJenisPotongan()"></span>
+                                    <span class="text-sm font-medium text-gray-900" x-text="getDesignValue(['jenis_pola', 'jenis_potongan'], 'jenis_potongan', ['Jenis Pola', 'Jenis Potongan'])"></span>
                                 </div>
                                 <div>
                                     <span class="text-xs text-gray-500 block mb-0.5">Pola Jahitan</span>
-                                    <span class="text-sm font-medium text-gray-900" x-text="selectedOrder?.design_request?.pattern || '-'"></span>
+                                    <span class="text-sm font-medium text-gray-900" x-text="getDesignValue(['jenis_pola', 'pola_jahitan'], 'pattern', ['Jenis Pola', 'Pola Jahitan'])"></span>
                                 </div>
                                 <div>
                                     <span class="text-xs text-gray-500 block mb-0.5">Model Lengan & Jahitan</span>
-                                    <span class="text-sm font-medium text-gray-900" x-text="getLenganJahitan()"></span>
+                                    <span class="text-sm font-medium text-gray-900" x-text="getDesignValue(['lengan', 'lengan_jahitan', 'model_lengan'], 'lengan_jahitan', ['Model Lengan & Jahitan', 'Lengan'])"></span>
                                 </div>
                                 <div>
                                     <span class="text-xs text-gray-500 block mb-0.5">Jumlah</span>
@@ -312,7 +312,7 @@
                                                         <td class="px-3 py-2 text-gray-700" x-text="detail.nama_punggung || '-'"></td>
                                                         <td class="px-3 py-2 text-gray-700" x-text="detail.model_lengan || '-'"></td>
                                                         <td class="px-3 py-2 text-gray-700" x-text="detail.size || '-'"></td>
-                                                        <td class="px-3 py-2 text-gray-700 max-w-[200px] truncate" x-text="detail.keterangan || '-'"></td>
+                                                        <td class="px-3 py-2 text-gray-700 max-w-[200px] truncate" x-text="getItemKeterangan(detail)"></td>
                                                     </tr>
                                                 </template>
                                             </tbody>
@@ -1788,6 +1788,46 @@ function profileDashboard(orders = [], user = {}, initialAddresses = [], initial
             return match ? match[1].trim() : '-';
         },
 
+        // Ambil nilai atribut untuk modal Detail Transaksi.
+        // Prioritas: customizations (key dinamis) -> kolom legacy design_request -> catatan (notes).
+        getDesignValue(customKeys = [], legacyKey = null, notesLabels = []) {
+            const dr = this.selectedOrder?.design_request || {};
+            const cust = (typeof dr.customizations === 'string')
+                ? JSON.parse(dr.customizations || '{}')
+                : (dr.customizations || {});
+            for (const key of customKeys || []) {
+                const v = cust[key];
+                if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+            }
+            if (legacyKey) {
+                const v = dr[legacyKey];
+                if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+            }
+            const notes = this.selectedOrder?.notes || '';
+            for (const label of notesLabels || []) {
+                const re = new RegExp('(?:^|\n)\\s*' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*:\\s*([^\\n]+)');
+                const m = notes.match(re);
+                if (m && m[1] && String(m[1]).trim() !== '') return String(m[1]).trim();
+            }
+            return '-';
+        },
+
+        // Kolom Keterangan modal Detail Transaksi: hanya atribut opsional yang dipilih,
+        // kecuali atribut wajib spesifikasi (kerah, bahan, pola, lengan, size).
+        getItemKeterangan(detail) {
+            const cust = (typeof detail?.customizations === 'string')
+                ? JSON.parse(detail.customizations || '{}')
+                : (detail?.customizations || {});
+            if (cust && Object.keys(cust).length > 0) {
+                const requiredKeys = ['jenis_kerah', 'jenis_bahan', 'jenis_pola', 'lengan', 'size', 'ukuran'];
+                const parts = Object.entries(cust)
+                    .filter(([k, v]) => !requiredKeys.includes(k) && v !== undefined && v !== null && String(v).trim() !== '')
+                    .map(([k, v]) => String(v).trim());
+                if (parts.length > 0) return parts.join(', ');
+            }
+            return detail?.keterangan || '-';
+        },
+
         totalQty(items) {
             if (!items || !items.length) return 0;
             return items.reduce((sum, item) => sum + parseInt(item.qty), 0);
@@ -2006,10 +2046,15 @@ function profileDashboard(orders = [], user = {}, initialAddresses = [], initial
         // Format: NoPunggung,NamaPunggung,ModelLengan,Size[,Keterangan] per pemain
         getMajoritySpec(item) {
             const specKeys = ['kerah', 'bahan', 'jenis_potongan', 'lengan_jahitan'];
+            const keyMap = { kerah: 'jenis_kerah', bahan: 'jenis_bahan', jenis_potongan: 'jenis_pola', lengan_jahitan: 'lengan' };
             const result = {};
             specKeys.forEach(key => {
                 if (item.design_data[key]) {
                     result[key] = item.design_data[key];
+                    return;
+                }
+                if (item.design_data.customizations && item.design_data.customizations[keyMap[key]]) {
+                    result[key] = item.design_data.customizations[keyMap[key]];
                     return;
                 }
                 if (!item.design_data.items || item.design_data.items.length === 0) {
@@ -2018,7 +2063,7 @@ function profileDashboard(orders = [], user = {}, initialAddresses = [], initial
                 }
                 const counts = {};
                 item.design_data.items.forEach(detail => {
-                    const val = detail.customizations?.[key] || '';
+                    const val = detail.customizations?.[keyMap[key]] || '';
                     if (val) counts[val] = (counts[val] || 0) + 1;
                 });
                 let maxCount = 0, maxVal = '';
@@ -2032,12 +2077,15 @@ function profileDashboard(orders = [], user = {}, initialAddresses = [], initial
 
         getMinorityCustomizations(item, detail) {
             if (!detail.customizations || Object.keys(detail.customizations).length === 0) return '';
-            const specKeys = ['kerah', 'bahan', 'jenis_potongan', 'lengan_jahitan'];
+            const requiredKeys = ['jenis_kerah', 'jenis_bahan', 'jenis_pola', 'lengan', 'size', 'ukuran'];
+            const keyMap = { kerah: 'jenis_kerah', bahan: 'jenis_bahan', jenis_potongan: 'jenis_pola', lengan_jahitan: 'lengan' };
             const majority = this.getMajoritySpec(item);
             return Object.entries(detail.customizations)
                 .filter(([k, v]) => {
                     if (v === undefined || v === null || v === '') return false;
-                    if (specKeys.includes(k) && majority[k] && majority[k] !== '-' && v === majority[k]) return false;
+                    if (requiredKeys.includes(k)) return false;
+                    const majorityKey = Object.keys(keyMap).find(ok => keyMap[ok] === k);
+                    if (majorityKey && majority[majorityKey] && majority[majorityKey] !== '-' && String(v) === String(majority[majorityKey])) return false;
                     return true;
                 })
                 .map(([k, v]) => v)
