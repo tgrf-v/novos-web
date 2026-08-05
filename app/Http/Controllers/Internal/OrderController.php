@@ -1765,10 +1765,13 @@ class OrderController extends Controller
         $sheet->getPageSetup()
             ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_PORTRAIT)
             ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4);
-        $sheet->setShowGridLines(true);
+        $sheet->setShowGridLines(false);
         $sheet->getColumnDimension('A')->setWidth(9.22);
-        // Thin border grid di semua sel sebagai base
-        $sheet->getStyle('A1:J44')->applyFromArray($bdrThinAll);
+
+        // Apply targeted thin borders only to the tables/grids
+        $sheet->getStyle('A4:J10')->applyFromArray($bdrThinAll);
+        $sheet->getStyle('A11:J22')->applyFromArray($bdrOutline);
+        $sheet->getStyle('A23:J34')->applyFromArray($bdrThinAll);
 
         // ── Row 1: Title ──
         $sheet->setCellValue('A1', 'SURAT PERINTAH KERJA (SPK)');
@@ -2094,10 +2097,10 @@ class OrderController extends Controller
         $sheet2->getPageSetup()
             ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_PORTRAIT)
             ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4);
-        $sheet2->setShowGridLines(true);
+        $sheet2->setShowGridLines(false);
 
-        // Thin border grid di semua sel sebagai base
-        $sheet2->getStyle('A1:J44')->applyFromArray($bdrThinAll);
+        // Apply targeted thin borders to table headers (row 4)
+        $sheet2->getStyle('A4:J4')->applyFromArray($bdrThinAll);
 
         // Headers
         $sheet2->setCellValue('A1', 'DAFTAR PEMAIN & RINCIAN ATRIBUT');
@@ -2216,9 +2219,7 @@ class OrderController extends Controller
             ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
             ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4);
         $sheet3->getPageMargins()->setTop(0.75)->setBottom(0.75)->setLeft(0.25)->setRight(0.25);
-        $sheet3->setShowGridLines(true);
-        // Thin border grid di semua sel sebagai base
-        $sheet3->getStyle('A1:N33')->applyFromArray($bdrThinAll);
+        $sheet3->setShowGridLines(false);
 
         $mockupDepan    = null;
         $mockupBelakang = null;
