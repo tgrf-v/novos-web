@@ -367,19 +367,6 @@ class OrderController extends Controller
         $majorityKerah = $spkFields['kerah'] ?? strtoupper(trim($order->designRequest?->collar_style ?? '-'));
         $majorityPotongan = $spkFields['jenis_potongan'] ?? strtoupper(trim($order->designRequest?->jenis_potongan ?? '-'));
         $majorityLengan = $spkFields['lengan_jahitan'] ?? strtoupper(trim($order->designRequest?->lengan_jahitan ?? '-'));
-        $majoritySleeveType = $spkFields['lengan'] ?? 'short';
-
-        // Build sleeveOptionMap once for diff comparison
-        $sleeveOptionMap = [];
-        foreach (\App\Models\Category::all() as $_cat) {
-            foreach (($_cat->attributes_schema ?? []) as $_a) {
-                if (($_a['system_tag'] ?? '') === 'is_sleeve_type') {
-                    foreach (($_a['options'] ?? []) as $_o) {
-                        if (!empty($_o['sleeve'])) $sleeveOptionMap[$_o['value']] = $_o['sleeve'];
-                    }
-                }
-            }
-        }
 
         $itemDetails = [];
         if ($order->itemDetails && $order->itemDetails->isNotEmpty()) {
@@ -387,36 +374,38 @@ class OrderController extends Controller
                 // Determine deviations
                 $diffs = [];
 
-                $itemBahan = $detail->customizations['bahan'] ?? null;
+                $itemBahan = $detail->customizations['jenis_bahan'] ?? null;
                 if ($itemBahan && strtoupper(trim($itemBahan)) !== $majorityBahan) {
                     $diffs[] = ucwords(strtolower(trim($itemBahan)));
                 }
 
-                $itemKerah = $detail->customizations['kerah'] ?? null;
+                $itemKerah = $detail->customizations['jenis_kerah'] ?? null;
                 if ($itemKerah && strtoupper(trim($itemKerah)) !== $majorityKerah) {
                     $diffs[] = ucwords(strtolower(trim($itemKerah)));
                 }
 
-                $itemPotongan = $detail->customizations['jenis_potongan'] ?? null;
+                $itemPotongan = $detail->customizations['jenis_pola'] ?? null;
                 if ($itemPotongan && strtoupper(trim($itemPotongan)) !== $majorityPotongan) {
                     $diffs[] = ucwords(strtolower(trim($itemPotongan)));
                 }
 
-                $itemLengan = $detail->customizations['lengan_jahitan'] ?? null;
+                $itemLengan = $detail->customizations['lengan'] ?? null;
                 if ($itemLengan && strtoupper(trim($itemLengan)) !== $majorityLengan) {
                     $diffs[] = ucwords(strtolower(trim($itemLengan)));
                 }
 
-                $itemSleeveVal = $detail->customizations['lengan'] ?? null;
-                if ($itemSleeveVal && isset($sleeveOptionMap[$itemSleeveVal]) && $sleeveOptionMap[$itemSleeveVal] !== $majoritySleeveType) {
-                    $diffs[] = $sleeveOptionMap[$itemSleeveVal] === 'long' ? 'Lengan Panjang' : 'Lengan Pendek';
+                foreach (\App\Models\Category::optionalAttributeIds() as $optAttrId) {
+                    $optVal = $detail->customizations[$optAttrId] ?? null;
+                    if ($optVal && trim($optVal) !== '' && trim($optVal) !== '-') {
+                        $diffs[] = trim($optVal);
+                    }
                 }
 
                 if ($detail->keterangan) {
                     $diffs[] = trim($detail->keterangan);
                 }
 
-                $keteranganStr = !empty($diffs) ? implode(', ', $diffs) : '-';
+                $keteranganStr = !empty($diffs) ? implode(', ', array_values(array_unique($diffs))) : '-';
 
                 $itemDetails[] = [
                     'id'            => $detail->id,
@@ -1682,19 +1671,6 @@ class OrderController extends Controller
         $majorityKerah = $spkFields2['kerah'] ?? strtoupper(trim($order->designRequest?->collar_style ?? '-'));
         $majorityPotongan = $spkFields2['jenis_potongan'] ?? strtoupper(trim($order->designRequest?->jenis_potongan ?? '-'));
         $majorityLengan = $spkFields2['lengan_jahitan'] ?? strtoupper(trim($order->designRequest?->lengan_jahitan ?? '-'));
-        $majoritySleeveType2 = $spkFields2['lengan'] ?? 'short';
-
-        // Sleeve option map for diff comparison
-        $sleeveOptionMap2 = [];
-        foreach (\App\Models\Category::all() as $_cat) {
-            foreach (($_cat->attributes_schema ?? []) as $_a) {
-                if (($_a['system_tag'] ?? '') === 'is_sleeve_type') {
-                    foreach (($_a['options'] ?? []) as $_o) {
-                        if (!empty($_o['sleeve'])) $sleeveOptionMap2[$_o['value']] = $_o['sleeve'];
-                    }
-                }
-            }
-        }
 
         // ═══════════════════════════════════════════════════════════════
         // SHEET 1 — "depan"  (Portrait A4)
@@ -2077,36 +2053,38 @@ class OrderController extends Controller
                 // Determine deviations
                 $diffs = [];
 
-                $itemBahan = $detail->customizations['bahan'] ?? null;
+                $itemBahan = $detail->customizations['jenis_bahan'] ?? null;
                 if ($itemBahan && strtoupper(trim($itemBahan)) !== $majorityBahan) {
                     $diffs[] = ucwords(strtolower(trim($itemBahan)));
                 }
 
-                $itemKerah = $detail->customizations['kerah'] ?? null;
+                $itemKerah = $detail->customizations['jenis_kerah'] ?? null;
                 if ($itemKerah && strtoupper(trim($itemKerah)) !== $majorityKerah) {
                     $diffs[] = ucwords(strtolower(trim($itemKerah)));
                 }
 
-                $itemPotongan = $detail->customizations['jenis_potongan'] ?? null;
+                $itemPotongan = $detail->customizations['jenis_pola'] ?? null;
                 if ($itemPotongan && strtoupper(trim($itemPotongan)) !== $majorityPotongan) {
                     $diffs[] = ucwords(strtolower(trim($itemPotongan)));
                 }
 
-                $itemLengan = $detail->customizations['lengan_jahitan'] ?? null;
+                $itemLengan = $detail->customizations['lengan'] ?? null;
                 if ($itemLengan && strtoupper(trim($itemLengan)) !== $majorityLengan) {
                     $diffs[] = ucwords(strtolower(trim($itemLengan)));
                 }
 
-                $itemSleeveVal = $detail->customizations['lengan'] ?? null;
-                if ($itemSleeveVal && isset($sleeveOptionMap2[$itemSleeveVal]) && $sleeveOptionMap2[$itemSleeveVal] !== $majoritySleeveType2) {
-                    $diffs[] = $sleeveOptionMap2[$itemSleeveVal] === 'long' ? 'Lengan Panjang' : 'Lengan Pendek';
+                foreach (\App\Models\Category::optionalAttributeIds() as $optAttrId) {
+                    $optVal = $detail->customizations[$optAttrId] ?? null;
+                    if ($optVal && trim($optVal) !== '' && trim($optVal) !== '-') {
+                        $diffs[] = trim($optVal);
+                    }
                 }
 
                 if ($detail->keterangan) {
                     $diffs[] = trim($detail->keterangan);
                 }
 
-                $keteranganStr = !empty($diffs) ? implode(', ', $diffs) : '-';
+                $keteranganStr = !empty($diffs) ? implode(', ', array_values(array_unique($diffs))) : '-';
 
                 // Render player row
                 $sheet2->setCellValue('A' . $rowNum, $index + 1);
@@ -2603,6 +2581,22 @@ class OrderController extends Controller
             $fallback = $col && $order->designRequest ? ($order->designRequest->{$col} ?? '-') : '-';
             $results[$attrId] = $this->resolveMajorityValue($order, $attrId, $fallback);
         }
+
+        $legacy = function (string $col) use ($order): string {
+            $val = $order->designRequest?->{$col} ?? null;
+            return ($val === null || trim($val) === '' || trim($val) === '-') ? '-' : strtoupper(trim($val));
+        };
+
+        $fabricAttr = $tagToAttrId['is_fabric_type'] ?? null;
+        $collarAttr = $tagToAttrId['is_collar_type'] ?? null;
+        $jointAttr  = $tagToAttrId['is_sleeve_joint_type'] ?? null;
+        $sleeveAttr = $tagToAttrId['is_sleeve_type'] ?? null;
+
+        $results['bahan']          = $fabricAttr ? ($results[$fabricAttr] ?? $legacy('material')) : $legacy('material');
+        $results['kerah']          = $collarAttr ? ($results[$collarAttr] ?? $legacy('collar_style')) : $legacy('collar_style');
+        $results['jenis_potongan'] = $jointAttr ? ($results[$jointAttr] ?? $legacy('jenis_potongan')) : $legacy('jenis_potongan');
+        $results['lengan_jahitan'] = $sleeveAttr ? $this->resolveMajorityValue($order, $sleeveAttr, $legacy('lengan_jahitan')) : $legacy('lengan_jahitan');
+        $results['lengan']         = $sleeveAttr ? ($results[$sleeveAttr] ?? 'short') : 'short';
 
         return $results;
     }
