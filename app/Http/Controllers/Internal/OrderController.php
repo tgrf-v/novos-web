@@ -1663,6 +1663,25 @@ class OrderController extends Controller
         $writer = new Xlsx($spreadsheet);
         $filename = $order->order_number . '-detail-pesanan.xlsx';
 
+        // Mode: open in Google Sheets
+        if (request()->query('mode') === 'sheets') {
+            $tempDir = storage_path('app/public/spk-temp');
+            if (!is_dir($tempDir)) {
+                mkdir($tempDir, 0755, true);
+            }
+            $savedPath = $tempDir . '/' . $filename;
+            $writer->save($savedPath);
+
+            $publicUrl  = url('storage/spk-temp/' . $filename);
+            $sheetTitle = $order->order_number . ' - Detail Pesanan';
+            $sheetsUrl  = 'https://docs.google.com/spreadsheets/d/create'
+                        . '?title=' . urlencode($sheetTitle)
+                        . '&importUrl=' . urlencode($publicUrl);
+
+            return redirect($sheetsUrl);
+        }
+
+        // Default mode: download
         $tempFile = tempnam(sys_get_temp_dir(), 'export');
         $writer->save($tempFile);
 
@@ -2359,6 +2378,25 @@ class OrderController extends Controller
         $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
         $filename = $order->order_number . '-spk.xlsx';
 
+        // Mode: open in Google Sheets
+        if (request()->query('mode') === 'sheets') {
+            $tempDir = storage_path('app/public/spk-temp');
+            if (!is_dir($tempDir)) {
+                mkdir($tempDir, 0755, true);
+            }
+            $savedPath = $tempDir . '/' . $filename;
+            $writer->save($savedPath);
+
+            $publicUrl  = url('storage/spk-temp/' . $filename);
+            $sheetTitle = $order->order_number . ' - SPK Novos';
+            $sheetsUrl  = 'https://docs.google.com/spreadsheets/d/create'
+                        . '?title=' . urlencode($sheetTitle)
+                        . '&importUrl=' . urlencode($publicUrl);
+
+            return redirect($sheetsUrl);
+        }
+
+        // Default mode: download
         $tempFile = tempnam(sys_get_temp_dir(), 'export');
         $writer->save($tempFile);
 
