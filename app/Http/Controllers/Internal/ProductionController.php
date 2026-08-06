@@ -82,6 +82,40 @@ class ProductionController extends Controller
                     ];
                 }
 
+                $specKeys = [
+                    'bahan'          => 'jenis_bahan',
+                    'kerah'          => 'jenis_kerah',
+                    'jenis_potongan' => 'jenis_pola',
+                    'lengan_jahitan' => 'lengan',
+                ];
+                $legacyMap = [
+                    'bahan'          => $dr?->material,
+                    'kerah'          => $dr?->collar_style,
+                    'jenis_potongan' => $dr?->jenis_potongan,
+                    'lengan_jahitan' => $dr?->lengan_jahitan,
+                ];
+                $getMajority = function ($friendly, $custKey) use ($order, $legacyMap) {
+                    $fallback = $legacyMap[$friendly] ?? '-';
+                    if (!$order->itemDetails || $order->itemDetails->isEmpty()) return $fallback;
+                    $counts = [];
+                    foreach ($order->itemDetails as $d) {
+                        $val = $d->customizations[$custKey] ?? null;
+                        if (!$val) $val = $fallback;
+                        $val = $val ? strtoupper(trim($val)) : '-';
+                        if ($val === '-') continue;
+                        $counts[$val] = ($counts[$val] ?? 0) + 1;
+                    }
+                    if (empty($counts)) return $fallback;
+                    arsort($counts);
+                    return key($counts);
+                };
+                $majorityMap = [
+                    'bahan'          => $getMajority('bahan', 'jenis_bahan'),
+                    'kerah'          => $getMajority('kerah', 'jenis_kerah'),
+                    'jenis_potongan' => $getMajority('jenis_potongan', 'jenis_pola'),
+                    'lengan_jahitan' => $getMajority('lengan_jahitan', 'lengan'),
+                ];
+
                 return [
                     'id'                => $order->id,
                     'order_id'          => $order->order_number,
@@ -92,44 +126,23 @@ class ProductionController extends Controller
                     'production_stage'  => $stage,
                     'deadline'          => $order->created_at->copy()->addDays(\App\Models\Setting::getDeadlineDaysForPriority($priority))->format('d M Y'),
                     'priority'          => $priority,
-                    'material'          => $dr?->material ?? '-',
-                    'collar'            => $dr?->collar_style ?? '-',
+                    'material'          => $majorityMap['bahan'] ?? '-',
+                    'collar'            => $majorityMap['kerah'] ?? '-',
                     'pattern'           => $dr?->motif ?? '-',
-                    'jenis_potongan'    => $dr?->jenis_potongan ?? '-',
-                    'model_lengan_jahitan' => $dr?->lengan_jahitan ?? '-',
-                    'item_details'      => (function () use ($order, $dr) {
-                        $getMajority = function ($key, $fallback) use ($order, $dr) {
-                            if (!$order->itemDetails || $order->itemDetails->isEmpty()) return $fallback;
-                            $counts = [];
-                            foreach ($order->itemDetails as $d) {
-                                $val = $d->customizations[$key] ?? null;
-                                if (!$val) {
-                                    if ($key === 'bahan') $val = $dr?->material;
-                                    elseif ($key === 'kerah') $val = $dr?->collar_style;
-                                    elseif ($key === 'jenis_potongan') $val = $dr?->jenis_potongan;
-                                    elseif ($key === 'lengan_jahitan') $val = $dr?->lengan_jahitan;
-                                }
-                                $val = $val ? strtoupper(trim($val)) : '-';
-                                if ($val === '-') continue;
-                                $counts[$val] = ($counts[$val] ?? 0) + 1;
-                            }
-                            if (empty($counts)) return $fallback;
-                            arsort($counts);
-                            return key($counts);
-                        };
-                        $majorityMap = [
-                            'bahan'          => $getMajority('bahan', $dr?->material ?? '-'),
-                            'kerah'          => $getMajority('kerah', $dr?->collar_style ?? '-'),
-                            'jenis_potongan' => $getMajority('jenis_potongan', $dr?->jenis_potongan ?? '-'),
-                            'lengan_jahitan' => $getMajority('lengan_jahitan', $dr?->lengan_jahitan ?? '-'),
-                        ];
-                        $specKeys = ['bahan', 'kerah', 'jenis_potongan', 'lengan_jahitan'];
-                        return $order->itemDetails?->map(function ($d) use ($specKeys, $majorityMap) {
+                    'jenis_potongan'    => $majorityMap['jenis_potongan'] ?? '-',
+                    'model_lengan_jahitan' => $majorityMap['lengan_jahitan'] ?? '-',
+                    'item_details'      => $order->itemDetails?->map(function ($d) use ($specKeys, $majorityMap) {
                             $diffs = [];
-                            foreach ($specKeys as $key) {
-                                $val = $d->customizations[$key] ?? null;
-                                if ($val && strtoupper(trim($val)) !== ($majorityMap[$key] ?? '')) {
+                            foreach ($specKeys as $friendly => $custKey) {
+                                $val = $d->customizations[$custKey] ?? null;
+                                if ($val && strtoupper(trim($val)) !== ($majorityMap[$friendly] ?? '')) {
                                     $diffs[] = ucwords(strtolower(trim($val)));
+                                }
+                            }
+                            foreach (\App\Models\Category::optionalAttributeIds() as $optAttrId) {
+                                $optVal = $d->customizations[$optAttrId] ?? null;
+                                if ($optVal && trim($optVal) !== '' && trim($optVal) !== '-') {
+                                    $diffs[] = trim($optVal);
                                 }
                             }
                             if (!empty($d->keterangan)) $diffs[] = trim($d->keterangan);
@@ -137,10 +150,9 @@ class ProductionController extends Controller
                                 'no_punggung'   => $d->no_punggung,
                                 'nama_punggung' => $d->nama_punggung,
                                 'size'          => $d->size,
-                                'keterangan'    => !empty($diffs) ? implode(', ', $diffs) : '-',
+                                'keterangan'    => !empty($diffs) ? implode(', ', array_values(array_unique($diffs))) : '-',
                             ];
-                        })->values()->toArray() ?? [];
-                    })(),
+                        })->values()->toArray() ?? [],
                     'notes'             => nl2br(e($allNotes)),
                     'total_qty'         => $order->orderItems->sum('qty'),
                     'sizes'             => $sizes,

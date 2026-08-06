@@ -367,19 +367,6 @@ class OrderController extends Controller
         $majorityKerah = $spkFields['kerah'] ?? strtoupper(trim($order->designRequest?->collar_style ?? '-'));
         $majorityPotongan = $spkFields['jenis_potongan'] ?? strtoupper(trim($order->designRequest?->jenis_potongan ?? '-'));
         $majorityLengan = $spkFields['lengan_jahitan'] ?? strtoupper(trim($order->designRequest?->lengan_jahitan ?? '-'));
-        $majoritySleeveType = $spkFields['lengan'] ?? 'short';
-
-        // Build sleeveOptionMap once for diff comparison
-        $sleeveOptionMap = [];
-        foreach (\App\Models\Category::all() as $_cat) {
-            foreach (($_cat->attributes_schema ?? []) as $_a) {
-                if (($_a['system_tag'] ?? '') === 'is_sleeve_type') {
-                    foreach (($_a['options'] ?? []) as $_o) {
-                        if (!empty($_o['sleeve'])) $sleeveOptionMap[$_o['value']] = $_o['sleeve'];
-                    }
-                }
-            }
-        }
 
         $itemDetails = [];
         if ($order->itemDetails && $order->itemDetails->isNotEmpty()) {
@@ -387,36 +374,38 @@ class OrderController extends Controller
                 // Determine deviations
                 $diffs = [];
 
-                $itemBahan = $detail->customizations['bahan'] ?? null;
+                $itemBahan = $detail->customizations['jenis_bahan'] ?? null;
                 if ($itemBahan && strtoupper(trim($itemBahan)) !== $majorityBahan) {
                     $diffs[] = ucwords(strtolower(trim($itemBahan)));
                 }
 
-                $itemKerah = $detail->customizations['kerah'] ?? null;
+                $itemKerah = $detail->customizations['jenis_kerah'] ?? null;
                 if ($itemKerah && strtoupper(trim($itemKerah)) !== $majorityKerah) {
                     $diffs[] = ucwords(strtolower(trim($itemKerah)));
                 }
 
-                $itemPotongan = $detail->customizations['jenis_potongan'] ?? null;
+                $itemPotongan = $detail->customizations['jenis_pola'] ?? null;
                 if ($itemPotongan && strtoupper(trim($itemPotongan)) !== $majorityPotongan) {
                     $diffs[] = ucwords(strtolower(trim($itemPotongan)));
                 }
 
-                $itemLengan = $detail->customizations['lengan_jahitan'] ?? null;
+                $itemLengan = $detail->customizations['lengan'] ?? null;
                 if ($itemLengan && strtoupper(trim($itemLengan)) !== $majorityLengan) {
                     $diffs[] = ucwords(strtolower(trim($itemLengan)));
                 }
 
-                $itemSleeveVal = $detail->customizations['lengan'] ?? null;
-                if ($itemSleeveVal && isset($sleeveOptionMap[$itemSleeveVal]) && $sleeveOptionMap[$itemSleeveVal] !== $majoritySleeveType) {
-                    $diffs[] = $sleeveOptionMap[$itemSleeveVal] === 'long' ? 'Lengan Panjang' : 'Lengan Pendek';
+                foreach (\App\Models\Category::optionalAttributeIds() as $optAttrId) {
+                    $optVal = $detail->customizations[$optAttrId] ?? null;
+                    if ($optVal && trim($optVal) !== '' && trim($optVal) !== '-') {
+                        $diffs[] = trim($optVal);
+                    }
                 }
 
                 if ($detail->keterangan) {
                     $diffs[] = trim($detail->keterangan);
                 }
 
-                $keteranganStr = !empty($diffs) ? implode(', ', $diffs) : '-';
+                $keteranganStr = !empty($diffs) ? implode(', ', array_values(array_unique($diffs))) : '-';
 
                 $itemDetails[] = [
                     'id'            => $detail->id,
@@ -940,7 +929,7 @@ class OrderController extends Controller
 
     public function exportCsv(Order $order)
     {
-        $order->load('itemDetails');
+        $order->load(['itemDetails', 'designRequest']);
 
         $filename = $order->order_number . '-detail-items.csv';
 
@@ -958,15 +947,56 @@ class OrderController extends Controller
             // Header
             fputcsv($handle, ['No Punggung', 'Nama Punggung', 'Model Lengan', 'Size', 'Keterangan']);
 
+            $spkFields = $this->resolveSpkFields($order);
+            $majorityBahan = $spkFields['bahan'] ?? strtoupper(trim($order->designRequest?->material ?? '-'));
+            $majorityKerah = $spkFields['kerah'] ?? strtoupper(trim($order->designRequest?->collar_style ?? '-'));
+            $majorityPotongan = $spkFields['jenis_potongan'] ?? strtoupper(trim($order->designRequest?->jenis_potongan ?? '-'));
+            $majorityLengan = $spkFields['lengan_jahitan'] ?? strtoupper(trim($order->designRequest?->lengan_jahitan ?? '-'));
+
             // Data
             if ($order->itemDetails && $order->itemDetails->isNotEmpty()) {
                 foreach ($order->itemDetails as $detail) {
+                    $diffs = [];
+
+                    $itemBahan = $detail->customizations['jenis_bahan'] ?? null;
+                    if ($itemBahan && strtoupper(trim($itemBahan)) !== $majorityBahan) {
+                        $diffs[] = ucwords(strtolower(trim($itemBahan)));
+                    }
+
+                    $itemKerah = $detail->customizations['jenis_kerah'] ?? null;
+                    if ($itemKerah && strtoupper(trim($itemKerah)) !== $majorityKerah) {
+                        $diffs[] = ucwords(strtolower(trim($itemKerah)));
+                    }
+
+                    $itemPotongan = $detail->customizations['jenis_pola'] ?? null;
+                    if ($itemPotongan && strtoupper(trim($itemPotongan)) !== $majorityPotongan) {
+                        $diffs[] = ucwords(strtolower(trim($itemPotongan)));
+                    }
+
+                    $itemLengan = $detail->customizations['lengan'] ?? null;
+                    if ($itemLengan && strtoupper(trim($itemLengan)) !== $majorityLengan) {
+                        $diffs[] = ucwords(strtolower(trim($itemLengan)));
+                    }
+
+                    foreach (\App\Models\Category::optionalAttributeIds() as $optAttrId) {
+                        $optVal = $detail->customizations[$optAttrId] ?? null;
+                        if ($optVal && trim($optVal) !== '' && trim($optVal) !== '-') {
+                            $diffs[] = trim($optVal);
+                        }
+                    }
+
+                    if ($detail->keterangan) {
+                        $diffs[] = trim($detail->keterangan);
+                    }
+
+                    $keteranganStr = !empty($diffs) ? implode(', ', array_values(array_unique($diffs))) : '-';
+
                     fputcsv($handle, [
                         $detail->no_punggung ?? '',
                         $detail->nama_punggung ?? '',
                         $detail->model_lengan ?? '',
                         $detail->size ?? '',
-                        $detail->keterangan ?? '',
+                        $keteranganStr,
                     ]);
                 }
             }
@@ -1508,9 +1538,50 @@ class OrderController extends Controller
         $sheet->getStyle('L4:P4')->applyFromArray($borderThin);
         $sheet->getRowDimension(4)->setRowHeight(20);
 
+        $spkFields = $this->resolveSpkFields($order);
+        $majorityBahan = $spkFields['bahan'] ?? strtoupper(trim($order->designRequest?->material ?? '-'));
+        $majorityKerah = $spkFields['kerah'] ?? strtoupper(trim($order->designRequest?->collar_style ?? '-'));
+        $majorityPotongan = $spkFields['jenis_potongan'] ?? strtoupper(trim($order->designRequest?->jenis_potongan ?? '-'));
+        $majorityLengan = $spkFields['lengan_jahitan'] ?? strtoupper(trim($order->designRequest?->lengan_jahitan ?? '-'));
+
         $rightRow = 5;
         if ($order->itemDetails && $order->itemDetails->isNotEmpty()) {
             foreach ($order->itemDetails as $index => $detail) {
+                $diffs = [];
+
+                $itemBahan = $detail->customizations['jenis_bahan'] ?? null;
+                if ($itemBahan && strtoupper(trim($itemBahan)) !== $majorityBahan) {
+                    $diffs[] = ucwords(strtolower(trim($itemBahan)));
+                }
+
+                $itemKerah = $detail->customizations['jenis_kerah'] ?? null;
+                if ($itemKerah && strtoupper(trim($itemKerah)) !== $majorityKerah) {
+                    $diffs[] = ucwords(strtolower(trim($itemKerah)));
+                }
+
+                $itemPotongan = $detail->customizations['jenis_pola'] ?? null;
+                if ($itemPotongan && strtoupper(trim($itemPotongan)) !== $majorityPotongan) {
+                    $diffs[] = ucwords(strtolower(trim($itemPotongan)));
+                }
+
+                $itemLengan = $detail->customizations['lengan'] ?? null;
+                if ($itemLengan && strtoupper(trim($itemLengan)) !== $majorityLengan) {
+                    $diffs[] = ucwords(strtolower(trim($itemLengan)));
+                }
+
+                foreach (\App\Models\Category::optionalAttributeIds() as $optAttrId) {
+                    $optVal = $detail->customizations[$optAttrId] ?? null;
+                    if ($optVal && trim($optVal) !== '' && trim($optVal) !== '-') {
+                        $diffs[] = trim($optVal);
+                    }
+                }
+
+                if ($detail->keterangan) {
+                    $diffs[] = trim($detail->keterangan);
+                }
+
+                $keteranganStr = !empty($diffs) ? implode(', ', array_values(array_unique($diffs))) : '-';
+
                 $sheet->setCellValue('L' . $rightRow, $index + 1);
                 $sheet->getStyle('L' . $rightRow)->applyFromArray($styleCenter);
 
@@ -1523,7 +1594,7 @@ class OrderController extends Controller
                 $sheet->setCellValue('O' . $rightRow, $detail->size ?? '-');
                 $sheet->getStyle('O' . $rightRow)->applyFromArray($styleCenter);
 
-                $sheet->setCellValue('P' . $rightRow, $detail->keterangan ?? '-');
+                $sheet->setCellValue('P' . $rightRow, $keteranganStr);
                 $sheet->getStyle('P' . $rightRow)->applyFromArray($styleValue);
 
                 $sheet->getStyle('L' . $rightRow . ':P' . $rightRow)->applyFromArray($borderThin);
@@ -1592,6 +1663,9 @@ class OrderController extends Controller
         $writer = new Xlsx($spreadsheet);
         $filename = $order->order_number . '-detail-pesanan.xlsx';
 
+
+
+        // Default mode: download
         $tempFile = tempnam(sys_get_temp_dir(), 'export');
         $writer->save($tempFile);
 
@@ -1682,19 +1756,6 @@ class OrderController extends Controller
         $majorityKerah = $spkFields2['kerah'] ?? strtoupper(trim($order->designRequest?->collar_style ?? '-'));
         $majorityPotongan = $spkFields2['jenis_potongan'] ?? strtoupper(trim($order->designRequest?->jenis_potongan ?? '-'));
         $majorityLengan = $spkFields2['lengan_jahitan'] ?? strtoupper(trim($order->designRequest?->lengan_jahitan ?? '-'));
-        $majoritySleeveType2 = $spkFields2['lengan'] ?? 'short';
-
-        // Sleeve option map for diff comparison
-        $sleeveOptionMap2 = [];
-        foreach (\App\Models\Category::all() as $_cat) {
-            foreach (($_cat->attributes_schema ?? []) as $_a) {
-                if (($_a['system_tag'] ?? '') === 'is_sleeve_type') {
-                    foreach (($_a['options'] ?? []) as $_o) {
-                        if (!empty($_o['sleeve'])) $sleeveOptionMap2[$_o['value']] = $_o['sleeve'];
-                    }
-                }
-            }
-        }
 
         // ═══════════════════════════════════════════════════════════════
         // SHEET 1 — "depan"  (Portrait A4)
@@ -1704,16 +1765,19 @@ class OrderController extends Controller
         $sheet->getPageSetup()
             ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_PORTRAIT)
             ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4);
-        $sheet->setShowGridLines(true);
+        $sheet->setShowGridLines(false);
         $sheet->getColumnDimension('A')->setWidth(9.22);
-        // Thin border grid di semua sel sebagai base
-        $sheet->getStyle('A1:J44')->applyFromArray($bdrThinAll);
+
+        // Apply targeted thin borders only to the tables/grids
+        $sheet->getStyle('A3:J9')->applyFromArray($bdrThinAll);
+        $sheet->getStyle('A11:J16')->applyFromArray($bdrOutline);
+        $sheet->getStyle('A18:J28')->applyFromArray($bdrThinAll);
 
         // ── Row 1: Title ──
         $sheet->setCellValue('A1', 'SURAT PERINTAH KERJA (SPK)');
         $sheet->mergeCells('A1:J1');
         $sheet->getStyle('A1:J1')->applyFromArray($styleHdr);
-        $sheet->getRowDimension(1)->setRowHeight(18);
+        $sheet->getRowDimension(1)->setRowHeight(24);
 
         // ── Row 2: Order number ──
         $sheet->setCellValue('A2', 'No. Pesanan: ' . $order->order_number);
@@ -1721,7 +1785,7 @@ class OrderController extends Controller
         $sheet->getStyle('A2:J2')->applyFromArray($styleSub);
         $sheet->getRowDimension(2)->setRowHeight(18);
 
-        // ── Rows 4-9: Specs grid ──
+        // ── Rows 3-8: Specs grid ──
         $specs = [
             ['Jenis',            'Jersey Custom',                                                'Bahan',            $majorityBahan],
             ['Nama Tim',         $order->designRequest?->team_name ?? '-',                        'Kerah',            $majorityKerah],
@@ -1732,7 +1796,7 @@ class OrderController extends Controller
         ];
 
         for ($i = 0; $i < count($specs); $i++) {
-            $r = 4 + $i;
+            $r = 3 + $i;
             list($lbl1, $val1, $lbl2, $val2) = $specs[$i];
 
             // Left label (A:B)
@@ -1743,7 +1807,7 @@ class OrderController extends Controller
             // Left value (C:E)
             $sheet->setCellValue('C' . $r, $val1);
             $sheet->mergeCells('C' . $r . ':E' . $r);
-            $sheet->getStyle('C' . $r . ':E' . $r)->applyFromArray($i < 4 ? $styleVal : $styleValLeft);
+            $sheet->getStyle('C' . $r . ':E' . $r)->applyFromArray($styleValLeft);
 
             // Right label (F:G)
             $sheet->setCellValue('F' . $r, $lbl2);
@@ -1771,40 +1835,48 @@ class OrderController extends Controller
             $sheet->getRowDimension($r)->setRowHeight(18);
         }
 
-        // ── Row 10: Total Qty ──
+        // ── Row 9: Total Qty ──
         $totalQty = $order->orderItems->sum('qty') . ' pcs';
-        $sheet->setCellValue('A10', 'Total Qty');
-        $sheet->mergeCells('A10:B10');
-        $sheet->getStyle('A10:B10')->applyFromArray($styleLbl + $bdrLastTLB);
+        $sheet->setCellValue('A9', 'Total Qty');
+        $sheet->mergeCells('A9:B9');
+        $sheet->getStyle('A9:B9')->applyFromArray($styleLbl + $bdrRowTL);
 
-        $sheet->setCellValue('C10', $totalQty);
-        $sheet->mergeCells('C10:J10');
-        $sheet->getStyle('C10:J10')->applyFromArray($styleValLeft + $bdrLastTB);
+        $sheet->setCellValue('C9', $totalQty);
+        $sheet->mergeCells('C9:E9');
+        $sheet->getStyle('C9:E9')->applyFromArray($styleValLeft + $bdrRowT);
+
+        // Blank space on right to complete specs outline
+        $sheet->mergeCells('F9:J9');
+        $sheet->getStyle('F9:J9')->applyFromArray($styleLbl + [
+            'borders' => [
+                'top'   => ['borderStyle' => $BORDER_THIN,   'color' => $BLACK],
+                'left'  => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_NONE],
+                'right' => ['borderStyle' => $BORDER_MEDIUM, 'color' => $BLACK],
+            ]
+        ]);
+
+        $sheet->getStyle('A9')->applyFromArray($bdrBottomM);
+        $sheet->getStyle('B9:J9')->applyFromArray($bdrBottomM);
+        $sheet->getRowDimension(9)->setRowHeight(18);
+
+        // ── Row 10: Keterangan Header ──
+        $sheet->setCellValue('A10', 'Keterangan');
+        $sheet->mergeCells('A10:J10');
+        $sheet->getStyle('A10:J10')->applyFromArray($styleSub + $bdrThinTopL);
         $sheet->getRowDimension(10)->setRowHeight(18);
 
-        // ── Row 11: Keterangan ──
-        $sheet->setCellValue('A11', 'Keterangan');
-        $sheet->mergeCells('A11:J11');
-        $sheet->getStyle('A11:J11')->applyFromArray($styleSub + $bdrThinTopL);
-        $sheet->getRowDimension(11)->setRowHeight(18);
-
-        // ── Rows 12-21: Image / notes area ──
-        $sheet->mergeCells('A12:J21');
-        $sheet->getStyle('A12:J21')->applyFromArray($bdrLeftOnly);
-        for ($r = 12; $r <= 21; $r++) {
+        // ── Rows 11-16: Empty Keterangan area (6 rows) ──
+        $sheet->mergeCells('A11:J16');
+        $sheet->getStyle('A11:J16')->applyFromArray($bdrLeftOnly);
+        for ($r = 11; $r <= 16; $r++) {
             $sheet->getRowDimension($r)->setRowHeight(18);
         }
 
-        // ── Row 22: spacer ──
-        $sheet->mergeCells('A22:J22');
-        $sheet->getStyle('A22:J22')->applyFromArray($bdrLeftOnly);
-        $sheet->getRowDimension(22)->setRowHeight(18);
-
-        // ── Row 23: RINCIAN TOTAL UKURAN ──
-        $sheet->setCellValue('A23', 'RINCIAN TOTAL UKURAN');
-        $sheet->mergeCells('A23:J23');
-        $sheet->getStyle('A23:J23')->applyFromArray($styleHdr + $bdrTBMLeft);
-        $sheet->getRowDimension(23)->setRowHeight(18);
+        // ── Row 17: RINCIAN TOTAL UKURAN Header ──
+        $sheet->setCellValue('A17', 'RINCIAN TOTAL UKURAN');
+        $sheet->mergeCells('A17:J17');
+        $sheet->getStyle('A17:J17')->applyFromArray($styleHdr + $bdrTBMLeft);
+        $sheet->getRowDimension(17)->setRowHeight(18);
 
         // ── Build sizing data ──
         $dewasaSizes = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '6XL'];
@@ -1860,11 +1932,11 @@ class OrderController extends Controller
             }
         }
 
-        // ── Row 24: DEWASA | ANAK headers ──
+        // ── Row 18: DEWASA | ANAK headers ──
         $styleSectionHdr = [
             'font'      => ['bold' => true, 'size' => 11, 'name' => $fontCalibri],
             'fill'      => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => $sectionBg]],
-            'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER, 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_BOTTOM],
+            'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER, 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
         ];
         $styleGridHdr = [
             'font'      => ['bold' => true, 'size' => 11, 'name' => $fontCalibri],
@@ -1880,16 +1952,16 @@ class OrderController extends Controller
             'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER, 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
         ];
 
-        // Row 24
-        $sheet->setCellValue('A24', 'DEWASA');
-        $sheet->mergeCells('A24:E24');
-        $sheet->getStyle('A24:E24')->applyFromArray($styleSectionHdr + $bdrTBMLeft);
-        $sheet->setCellValue('F24', 'ANAK');
-        $sheet->mergeCells('F24:J24');
-        $sheet->getStyle('F24:J24')->applyFromArray($styleSectionHdr + $bdrTopBottomM);
-        $sheet->getRowDimension(24)->setRowHeight(18);
+        // Row 18
+        $sheet->setCellValue('A18', 'DEWASA');
+        $sheet->mergeCells('A18:E18');
+        $sheet->getStyle('A18:E18')->applyFromArray($styleSectionHdr + $bdrTBMLeft);
+        $sheet->setCellValue('F18', 'ANAK');
+        $sheet->mergeCells('F18:J18');
+        $sheet->getStyle('F18:J18')->applyFromArray($styleSectionHdr + $bdrTopBottomM);
+        $sheet->getRowDimension(18)->setRowHeight(18);
 
-        // Row 25: column headers
+        // Row 19: column headers
         $colHeaders = ['SIZE', 'PENDEK', 'PANJANG', 'KET'];
         $dewasaCols = ['A', 'B', 'C', 'D'];
         $anakCols   = ['F', 'G', 'H', 'I'];
@@ -1897,53 +1969,54 @@ class OrderController extends Controller
         // Dewasa headers (A-D)
         foreach ($colHeaders as $ci => $ch) {
             $col = $dewasaCols[$ci];
-            $sheet->setCellValue($col . '25', $ch);
+            $sheet->setCellValue($col . '19', $ch);
             if ($ci === 3) { // KET merges D:E
-                $sheet->mergeCells('D25:E25');
-                $sheet->getStyle('D25:E25')->applyFromArray($styleGridHdr + $bdrTopBottomM);
+                $sheet->mergeCells('D19:E19');
+                $sheet->getStyle('D19:E19')->applyFromArray($styleGridHdr + $bdrTopBottomM);
             } else {
-                $sheet->getStyle($col . '25')->applyFromArray($styleGridHdr);
+                $sheet->getStyle($col . '19')->applyFromArray($styleGridHdr);
             }
         }
         // Anak headers (F-I)
         foreach ($colHeaders as $ci => $ch) {
             $col = $anakCols[$ci];
-            $sheet->setCellValue($col . '25', $ch);
+            $sheet->setCellValue($col . '19', $ch);
             if ($ci === 3) { // KET merges I:J
-                $sheet->mergeCells('I25:J25');
-                $sheet->getStyle('I25:J25')->applyFromArray($styleGridHdr);
+                $sheet->mergeCells('I19:J19');
+                $sheet->getStyle('I19:J19')->applyFromArray($styleGridHdr);
             } else {
-                $sheet->getStyle($col . '25')->applyFromArray($styleGridHdr);
+                $sheet->getStyle($col . '19')->applyFromArray($styleGridHdr);
             }
         }
         // Borders for header row
-        $sheet->getStyle('A25:B25')->applyFromArray($bdrTBMLeft);
-        $sheet->getStyle('C25:E25')->applyFromArray($bdrTopBottomM);
-        $sheet->getStyle('F25:G25')->applyFromArray($bdrTopBottomM);
-        $sheet->getStyle('H25:J25')->applyFromArray($bdrTopBottomM);
-        $sheet->getRowDimension(25)->setRowHeight(18);
+        $sheet->getStyle('A19:B19')->applyFromArray($bdrTBMLeft);
+        $sheet->getStyle('C19:E19')->applyFromArray($bdrTopBottomM);
+        $sheet->getStyle('F19:G19')->applyFromArray($bdrTopBottomM);
+        $sheet->getStyle('H19:J19')->applyFromArray($bdrTopBottomM);
+        $sheet->getRowDimension(19)->setRowHeight(18);
 
-        // ── Rows 26-34: Size data ──
+        // ── Rows 20-28: Sizing Grid Data ──
         $dewasaRowMap = [
-            26 => ['XS', 'XS'],
-            27 => ['S', 'S'],
-            28 => ['M', 'M'],
-            29 => ['L', 'L'],
-            30 => ['XL', 'XL'],
-            31 => ['2XL', '2XL'],
-            32 => ['3XL', '3XL'],
-            33 => ['4XL', '4XL'],
-            34 => ['6XL', '6XL'],
+            20 => ['XS', 'XS'],
+            21 => ['S', 'S'],
+            22 => ['M', 'M'],
+            23 => ['L', 'L'],
+            24 => ['XL', 'XL'],
+            25 => ['2XL', '2XL'],
+            26 => ['3XL', '3XL'],
+            27 => ['4XL', '4XL'],
+            28 => ['6XL', '6XL'],
         ];
         $anakRowMap   = [
-            26 => ['S',   'KIDS_S'],
-            27 => ['M',   'KIDS_M'],
-            28 => ['L',   'KIDS_L'],
-            29 => ['XL',  'KIDS_XL'],
-            30 => ['2XL', 'KIDS_XXL'],
-            31 => ['3XL', 'KIDS_XXXL'],
+            20 => ['S',   'KIDS_S'],
+            21 => ['M',   'KIDS_M'],
+            22 => ['L',   'KIDS_L'],
+            23 => ['XL',  'KIDS_XL'],
+            24 => ['2XL', 'KIDS_XXL'],
+            25 => ['3XL', 'KIDS_XXXL'],
         ];
 
+        // Render Dewasa (always 9 rows)
         foreach ($dewasaRowMap as $r => [$label, $key]) {
             $isAlt = $r % 2 === 1;
             $bg = $isAlt ? ['fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => $gridBg]]] : [];
@@ -1962,68 +2035,99 @@ class OrderController extends Controller
 
             $sheet->getRowDimension($r)->setRowHeight(18);
 
-            if ($r === 34) {
+            if ($r === 28) {
                 $sheet->getStyle('A' . $r)->applyFromArray($bdrBottomM);
                 $sheet->getStyle('B' . $r . ':E' . $r)->applyFromArray($bdrBottomM);
             }
         }
 
-        foreach ($anakRowMap as $r => [$label, $key]) {
+        // Render Anak (9 rows to balance Dewasa, with last 3 rows blank)
+        for ($r = 20; $r <= 28; $r++) {
             $isAlt = $r % 2 === 1;
             $bg = $isAlt ? ['fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => $gridBg]]] : [];
 
-            $sheet->setCellValue('F' . $r, $label);
-            $sheet->getStyle('F' . $r)->applyFromArray($styleSizeLbl + $bg + $bdrThinTop);
+            if (isset($anakRowMap[$r])) {
+                [$label, $key] = $anakRowMap[$r];
+                $sheet->setCellValue('F' . $r, $label);
+                $sheet->getStyle('F' . $r)->applyFromArray($styleSizeLbl + $bg + $bdrThinTop);
 
-            $sheet->setCellValue('G' . $r, $grid['anak']['short'][$key] ?? '');
-            $sheet->getStyle('G' . $r)->applyFromArray($styleGridVal + $bg + $bdrThinTop);
+                $sheet->setCellValue('G' . $r, $grid['anak']['short'][$key] ?? '');
+                $sheet->getStyle('G' . $r)->applyFromArray($styleGridVal + $bg + $bdrThinTop);
 
-            $sheet->setCellValue('H' . $r, $grid['anak']['long'][$key] ?? '');
-            $sheet->getStyle('H' . $r)->applyFromArray($styleGridVal + $bg + $bdrThinTop);
+                $sheet->setCellValue('H' . $r, $grid['anak']['long'][$key] ?? '');
+                $sheet->getStyle('H' . $r)->applyFromArray($styleGridVal + $bg + $bdrThinTop);
 
-            $sheet->mergeCells('I' . $r . ':J' . $r);
-            $sheet->getStyle('I' . $r . ':J' . $r)->applyFromArray($styleGridVal + $bg + $bdrThinTop);
+                $sheet->mergeCells('I' . $r . ':J' . $r);
+                $sheet->getStyle('I' . $r . ':J' . $r)->applyFromArray($styleGridVal + $bg + $bdrThinTop);
+            } else {
+                // Empty balancing rows
+                $sheet->setCellValue('F' . $r, '');
+                $sheet->getStyle('F' . $r)->applyFromArray($styleSizeLbl + $bg + $bdrThinTop);
+
+                $sheet->setCellValue('G' . $r, '');
+                $sheet->getStyle('G' . $r)->applyFromArray($styleGridVal + $bg + $bdrThinTop);
+
+                $sheet->setCellValue('H' . $r, '');
+                $sheet->getStyle('H' . $r)->applyFromArray($styleGridVal + $bg + $bdrThinTop);
+
+                $sheet->mergeCells('I' . $r . ':J' . $r);
+                $sheet->getStyle('I' . $r . ':J' . $r)->applyFromArray($styleGridVal + $bg + $bdrThinTop);
+            }
+
+            if ($r === 28) {
+                $sheet->getStyle('F' . $r . ':J' . $r)->applyFromArray($bdrBottomM);
+            }
         }
-        // Bottom medium on last anak row (31)
-        $sheet->getStyle('F31:J31')->applyFromArray($bdrBottomM);
 
-        // ── Rows 35-37: spacer ──
-        for ($r = 35; $r <= 37; $r++) {
+        // ── Rows 29-31: Spacer ──
+        for ($r = 29; $r <= 31; $r++) {
             $sheet->getRowDimension($r)->setRowHeight(18);
         }
 
-        // ── Rows 38-41: Signatures ──
+        // ── Signature Area (Rows 32-37, No Borders) ──
         $styleSigLbl = [
             'font'      => ['bold' => true, 'color' => ['rgb' => $navy], 'size' => 10, 'name' => $fontSegoe],
-            'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER, 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_BOTTOM],
+            'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER, 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
         ];
         $styleSigDot = [
             'font'      => ['bold' => true, 'color' => ['rgb' => $navy], 'size' => 10, 'name' => $fontSegoe],
-            'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER, 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_BOTTOM],
+            'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER, 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
         ];
 
-        $sheet->setCellValue('B38', 'DESAINER');
-        $sheet->getStyle('B38')->applyFromArray($styleSigLbl);
-        $sheet->setCellValue('E38', 'DIVISI I (PRINT)');
-        $sheet->getStyle('E38')->applyFromArray($styleSigLbl);
-        $sheet->setCellValue('H38', 'DIVISI II (PRESS)');
-        $sheet->getStyle('H38')->applyFromArray($styleSigLbl);
-        for ($r = 38; $r <= 40; $r++) {
-            $sheet->getRowDimension($r)->setRowHeight(18);
-        }
-        $sheet->setCellValue('B41', '…..');
-        $sheet->getStyle('B41')->applyFromArray($styleSigDot);
-        $sheet->setCellValue('E41', '…..');
-        $sheet->getStyle('E41')->applyFromArray($styleSigDot);
-        $sheet->setCellValue('H41', '…..');
-        $sheet->getStyle('H41')->applyFromArray($styleSigDot);
-        for ($r = 41; $r <= 44; $r++) {
+        // Box 1: DESAINER
+        $sheet->setCellValue('A32', 'DESAINER');
+        $sheet->mergeCells('A32:C32');
+        $sheet->getStyle('A32:C32')->applyFromArray($styleSigLbl);
+        $sheet->mergeCells('A33:C35'); // Spacer for signature
+        $sheet->setCellValue('A36', '---');
+        $sheet->mergeCells('A36:C36');
+        $sheet->getStyle('A36:C36')->applyFromArray($styleSigDot);
+
+        // Box 2: DIVISI I (PRINT)
+        $sheet->setCellValue('D32', 'DIVISI I (PRINT)');
+        $sheet->mergeCells('D32:G32');
+        $sheet->getStyle('D32:G32')->applyFromArray($styleSigLbl);
+        $sheet->mergeCells('D33:G35');
+        $sheet->setCellValue('D36', '---');
+        $sheet->mergeCells('D36:G36');
+        $sheet->getStyle('D36:G36')->applyFromArray($styleSigDot);
+
+        // Box 3: DIVISI II (PRESS)
+        $sheet->setCellValue('H32', 'DIVISI II (PRESS)');
+        $sheet->mergeCells('H32:J32');
+        $sheet->getStyle('H32:J32')->applyFromArray($styleSigLbl);
+        $sheet->mergeCells('H33:J35');
+        $sheet->setCellValue('H36', '---');
+        $sheet->mergeCells('H36:J36');
+        $sheet->getStyle('H36:J36')->applyFromArray($styleSigDot);
+
+        for ($r = 32; $r <= 37; $r++) {
             $sheet->getRowDimension($r)->setRowHeight(18);
         }
 
         // ── Set print area & outer border ──
-        $sheet->getPageSetup()->setPrintArea('A1:J44');
-        $sheet->getStyle('A1:J44')->applyFromArray($bdrOutline);
+        $sheet->getPageSetup()->setPrintArea('A1:J37');
+        $sheet->getStyle('A1:J37')->applyFromArray($bdrOutline);
 
         // ═══════════════════════════════════════════════════════════════
         // SHEET 2 — "daftar_pemain" (Portrait A4)
@@ -2033,10 +2137,10 @@ class OrderController extends Controller
         $sheet2->getPageSetup()
             ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_PORTRAIT)
             ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4);
-        $sheet2->setShowGridLines(true);
+        $sheet2->setShowGridLines(false);
 
-        // Thin border grid di semua sel sebagai base
-        $sheet2->getStyle('A1:J44')->applyFromArray($bdrThinAll);
+        // Apply targeted thin borders to table headers (row 4)
+        $sheet2->getStyle('A4:J4')->applyFromArray($bdrThinAll);
 
         // Headers
         $sheet2->setCellValue('A1', 'DAFTAR PEMAIN & RINCIAN ATRIBUT');
@@ -2077,36 +2181,38 @@ class OrderController extends Controller
                 // Determine deviations
                 $diffs = [];
 
-                $itemBahan = $detail->customizations['bahan'] ?? null;
+                $itemBahan = $detail->customizations['jenis_bahan'] ?? null;
                 if ($itemBahan && strtoupper(trim($itemBahan)) !== $majorityBahan) {
                     $diffs[] = ucwords(strtolower(trim($itemBahan)));
                 }
 
-                $itemKerah = $detail->customizations['kerah'] ?? null;
+                $itemKerah = $detail->customizations['jenis_kerah'] ?? null;
                 if ($itemKerah && strtoupper(trim($itemKerah)) !== $majorityKerah) {
                     $diffs[] = ucwords(strtolower(trim($itemKerah)));
                 }
 
-                $itemPotongan = $detail->customizations['jenis_potongan'] ?? null;
+                $itemPotongan = $detail->customizations['jenis_pola'] ?? null;
                 if ($itemPotongan && strtoupper(trim($itemPotongan)) !== $majorityPotongan) {
                     $diffs[] = ucwords(strtolower(trim($itemPotongan)));
                 }
 
-                $itemLengan = $detail->customizations['lengan_jahitan'] ?? null;
+                $itemLengan = $detail->customizations['lengan'] ?? null;
                 if ($itemLengan && strtoupper(trim($itemLengan)) !== $majorityLengan) {
                     $diffs[] = ucwords(strtolower(trim($itemLengan)));
                 }
 
-                $itemSleeveVal = $detail->customizations['lengan'] ?? null;
-                if ($itemSleeveVal && isset($sleeveOptionMap2[$itemSleeveVal]) && $sleeveOptionMap2[$itemSleeveVal] !== $majoritySleeveType2) {
-                    $diffs[] = $sleeveOptionMap2[$itemSleeveVal] === 'long' ? 'Lengan Panjang' : 'Lengan Pendek';
+                foreach (\App\Models\Category::optionalAttributeIds() as $optAttrId) {
+                    $optVal = $detail->customizations[$optAttrId] ?? null;
+                    if ($optVal && trim($optVal) !== '' && trim($optVal) !== '-') {
+                        $diffs[] = trim($optVal);
+                    }
                 }
 
                 if ($detail->keterangan) {
                     $diffs[] = trim($detail->keterangan);
                 }
 
-                $keteranganStr = !empty($diffs) ? implode(', ', $diffs) : '-';
+                $keteranganStr = !empty($diffs) ? implode(', ', array_values(array_unique($diffs))) : '-';
 
                 // Render player row
                 $sheet2->setCellValue('A' . $rowNum, $index + 1);
@@ -2153,9 +2259,7 @@ class OrderController extends Controller
             ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
             ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4);
         $sheet3->getPageMargins()->setTop(0.75)->setBottom(0.75)->setLeft(0.25)->setRight(0.25);
-        $sheet3->setShowGridLines(true);
-        // Thin border grid di semua sel sebagai base
-        $sheet3->getStyle('A1:N33')->applyFromArray($bdrThinAll);
+        $sheet3->setShowGridLines(false);
 
         $mockupDepan    = null;
         $mockupBelakang = null;
@@ -2299,6 +2403,9 @@ class OrderController extends Controller
         $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
         $filename = $order->order_number . '-spk.xlsx';
 
+
+
+        // Default mode: download
         $tempFile = tempnam(sys_get_temp_dir(), 'export');
         $writer->save($tempFile);
 
@@ -2603,6 +2710,22 @@ class OrderController extends Controller
             $fallback = $col && $order->designRequest ? ($order->designRequest->{$col} ?? '-') : '-';
             $results[$attrId] = $this->resolveMajorityValue($order, $attrId, $fallback);
         }
+
+        $legacy = function (string $col) use ($order): string {
+            $val = $order->designRequest?->{$col} ?? null;
+            return ($val === null || trim($val) === '' || trim($val) === '-') ? '-' : strtoupper(trim($val));
+        };
+
+        $fabricAttr = $tagToAttrId['is_fabric_type'] ?? null;
+        $collarAttr = $tagToAttrId['is_collar_type'] ?? null;
+        $jointAttr  = $tagToAttrId['is_sleeve_joint_type'] ?? null;
+        $sleeveAttr = $tagToAttrId['is_sleeve_type'] ?? null;
+
+        $results['bahan']          = $fabricAttr ? ($results[$fabricAttr] ?? $legacy('material')) : $legacy('material');
+        $results['kerah']          = $collarAttr ? ($results[$collarAttr] ?? $legacy('collar_style')) : $legacy('collar_style');
+        $results['jenis_potongan'] = $jointAttr ? ($results[$jointAttr] ?? $legacy('jenis_potongan')) : $legacy('jenis_potongan');
+        $results['lengan_jahitan'] = $sleeveAttr ? $this->resolveMajorityValue($order, $sleeveAttr, $legacy('lengan_jahitan')) : $legacy('lengan_jahitan');
+        $results['lengan']         = $sleeveAttr ? ($results[$sleeveAttr] ?? 'short') : 'short';
 
         return $results;
     }

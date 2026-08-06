@@ -64,6 +64,43 @@ class Category extends Model
     }
 
     /**
+     * ID atribut opsional (bukan required) di semua kategori.
+     * Dipakai untuk menampilkan nilai atribut opsional di kolom keterangan daftar_pemain.
+     */
+    public static function optionalAttributeIds(): array
+    {
+        $ids = [];
+        foreach (self::all() as $cat) {
+            foreach ($cat->getEffectiveAttributesSchema() as $attr) {
+                $id = $attr['id'] ?? null;
+                if ($id && empty($attr['required'])) {
+                    $ids[$id] = $id;
+                }
+            }
+        }
+        return $ids;
+    }
+
+    /**
+     * Nama atribut opsional (bukan required) di semua kategori dengan ID-nya sebagai kunci.
+     * Dipakai untuk menampilkan nama atribut opsional di kolom keterangan daftar_pemain.
+     */
+    public static function optionalAttributeNames(): array
+    {
+        $names = [];
+        foreach (self::all() as $cat) {
+            foreach ($cat->getEffectiveAttributesSchema() as $attr) {
+                $id = $attr['id'] ?? null;
+                $name = $attr['name'] ?? null;
+                if ($id && $name && empty($attr['required'])) {
+                    $names[$id] = $name;
+                }
+            }
+        }
+        return $names;
+    }
+
+    /**
      * Dapatkan schema atribut efektif (gabungan atribut induk + atribut kategori ini)
      */
     public function getEffectiveAttributesSchema(): array
