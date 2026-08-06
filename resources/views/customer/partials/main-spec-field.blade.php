@@ -40,6 +40,37 @@
                     </template>
                 </select>
             </template>
+            {{-- Inline MOQ warning: Kerah & Manset Knitting (MOQ 24) --}}
+            <template x-if="attr.id === 'kerah_manset_knit' && form.customizations['kerah_manset_knit'] && form.customizations['kerah_manset_knit'] !== '' && (parseInt(form.total_qty) || 1) < 24">
+                <div class="mt-1.5 flex items-center gap-1.5 px-2 py-1 bg-red-50 border border-red-200 rounded-lg">
+                    <svg class="w-3 h-3 text-red-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+                    <span class="text-[10px] text-red-600 font-semibold">MOQ min. 24 pcs (saat ini <span x-text="parseInt(form.total_qty) || 1"></span> pcs)</span>
+                </div>
+            </template>
+            {{-- Inline MOQ warning: Logo Team Timbul (MOQ 12) --}}
+            <template x-if="attr.id === 'logo_timbul' && form.customizations['logo_timbul'] && form.customizations['logo_timbul'] !== '' && (parseInt(form.total_qty) || 1) < 12">
+                <div class="mt-1.5 flex items-center gap-1.5 px-2 py-1 bg-red-50 border border-red-200 rounded-lg">
+                    <svg class="w-3 h-3 text-red-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+                    <span class="text-[10px] text-red-600 font-semibold">MOQ min. 12 pcs (saat ini <span x-text="parseInt(form.total_qty) || 1"></span> pcs)</span>
+                </div>
+            </template>
+            {{-- MOQ terpenuhi: badge hijau --}}
+            <template x-if="attr.id === 'kerah_manset_knit' && form.customizations['kerah_manset_knit'] && form.customizations['kerah_manset_knit'] !== '' && (parseInt(form.total_qty) || 1) >= 24">
+                <p class="text-[10px] text-green-600 font-semibold mt-1">✓ MOQ terpenuhi</p>
+            </template>
+            <template x-if="attr.id === 'logo_timbul' && form.customizations['logo_timbul'] && form.customizations['logo_timbul'] !== '' && (parseInt(form.total_qty) || 1) >= 12">
+                <p class="text-[10px] text-green-600 font-semibold mt-1">✓ MOQ terpenuhi</p>
+            </template>
+            {{-- Inline MOQ warning: Sablon Poliflex (MOQ 12, hanya untuk opsi Poliflex) --}}
+            <template x-if="attr.id === 'sablon' && form.customizations['sablon'] && (form.customizations['sablon'] || '').toLowerCase().includes('poliflex') && (parseInt(form.total_qty) || 1) < 12">
+                <div class="mt-1.5 flex items-center gap-1.5 px-2 py-1 bg-red-50 border border-red-200 rounded-lg">
+                    <svg class="w-3 h-3 text-red-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+                    <span class="text-[10px] text-red-600 font-semibold">Sablon Poliflex: MOQ min. 12 pcs (saat ini <span x-text="parseInt(form.total_qty) || 1"></span> pcs)</span>
+                </div>
+            </template>
+            <template x-if="attr.id === 'sablon' && form.customizations['sablon'] && (form.customizations['sablon'] || '').toLowerCase().includes('poliflex') && (parseInt(form.total_qty) || 1) >= 12">
+                <p class="text-[10px] text-green-600 font-semibold mt-1">✓ MOQ Poliflex terpenuhi</p>
+            </template>
             <template x-if="getSelectedOptionPrice(attr) > 0">
                 <div class="mt-1 flex items-center gap-1 text-[10px] text-emerald-600 font-semibold">
                     <span x-text="'+ ' + formatRupiah(getSelectedOptionPrice(attr))"></span>

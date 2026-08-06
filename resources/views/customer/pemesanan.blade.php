@@ -1,5 +1,9 @@
 @extends('layouts.customer')
 
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+@endpush
+
 @php
     $minDpPercent = (int) ($minDpPercent ?? App\Models\Setting::get('min_dp_percentage', 10));
 @endphp
@@ -411,12 +415,11 @@
                             type="button"
                         >+</button>
                     </div>
-                    <p class="text-xs text-gray-400 mt-1">Total keseluruhan jumlah jersey yang dipesan</p>
                 </div>
             </div>
 
             {{-- Spesifikasi Utama (Atribut Global) --}}
-            <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm mt-6" x-show="selectedCategoryId">
+            <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm" x-show="selectedCategoryId">
                 <h4 class="text-sm font-bold text-gray-800 mb-4 flex items-center justify-between cursor-pointer select-none" @click="expandedSpecs = !expandedSpecs">
                     <div class="flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-[#1a237e]"></span>
@@ -448,6 +451,19 @@
                             </div>
                         </div>
                     </template>
+
+                    {{-- MOQ Warning Banner untuk Atribut Dropdown --}}
+                    <div x-show="moqWarnings.length > 0" x-transition class="mt-5 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+                        <div class="flex items-start gap-2.5">
+                            <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126z"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 15.75h.008v.008H12v-.008z"/></svg>
+                            <div class="text-xs text-amber-800">
+                                <p class="font-bold mb-1">Perhatian Syarat Minimum Order (MOQ)</p>
+                                <template x-for="w in moqWarnings" :key="w">
+                                    <p class="mt-0.5" x-text="w"></p>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -459,12 +475,51 @@
 
                 {{-- Tabel Data Produksi Dinamis --}}
                 <div x-show="showPlayerListField" class="mt-4 bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-                    <div class="p-4 bg-gray-50 border-b border-gray-200 flex justify-between items-center flex-wrap gap-2">
-                        <h4 class="text-sm font-bold text-gray-800">Daftar Pemain & Ukuran</h4>
-                        <div class="text-xs text-gray-500 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-lg flex items-center gap-1.5 animate-pulse">
-                            <span class="flex h-2 w-2 rounded-full bg-blue-600"></span>
-                            <span>Secara default, pemain mengikuti <strong>Spesifikasi Utama</strong> di atas. Gunakan kustomisasi jika ada yang berbeda.</span>
+                    <div class="p-4 bg-gray-50 border-b border-gray-200 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+                        <div>
+                            <h4 class="text-sm font-bold text-gray-800">Daftar Pemain & Ukuran</h4>
+                            <p class="text-[11px] text-gray-400 mt-0.5">Isi manual atau import dari file Excel</p>
                         </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            {{-- Download Template Button --}}
+                            <button
+                                type="button"
+                                @click="downloadExcelTemplate()"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 border border-gray-300 text-gray-600 hover:border-gray-400 hover:bg-gray-50 rounded-lg text-[11px] font-semibold transition-all"
+                                title="Download template Excel"
+                            >
+                                <svg class="w-3.5 h-3.5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0-3-3m3 3 3-3m2 8H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/></svg>
+                                Template
+                            </button>
+                            {{-- Import Excel Button --}}
+                            <button
+                                type="button"
+                                @click="$refs.excelInput.click()"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1a237e] hover:bg-[#283593] text-white rounded-lg text-[11px] font-semibold transition-all shadow-sm"
+                                title="Import daftar pemain dari Excel"
+                            >
+                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
+                                Import Excel
+                            </button>
+                            {{-- Hidden Excel file input --}}
+                            <input
+                                type="file"
+                                x-ref="excelInput"
+                                accept=".xlsx,.xls,.csv"
+                                class="sr-only"
+                                @change="importExcel($event)"
+                            >
+                        </div>
+                    </div>
+                    {{-- Import result info bar --}}
+                    <div x-show="excelImportInfo" x-transition class="px-4 py-2.5 bg-green-50 border-b border-green-200 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-xs text-green-800">
+                            <svg class="w-4 h-4 text-green-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>
+                            <span x-text="excelImportInfo"></span>
+                        </div>
+                        <button type="button" @click="excelImportInfo = null" class="text-green-600 hover:text-green-800 transition-colors">
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                        </button>
                     </div>
                                <div class="p-4 bg-slate-50/50 border-b border-gray-100 flex items-center justify-between">
                         <label class="flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-gray-600">
@@ -1204,6 +1259,12 @@
                     </template>
 
                     <div class="space-y-3 text-sm mt-3 pt-3 border-t border-gray-100">
+                        <template x-if="selectedAddonsCount > 0">
+                            <div class="flex justify-between items-start">
+                                <span class="text-gray-500">Add-ons</span>
+                                <span class="font-medium text-orange-600 text-right max-w-[60%]" x-text="activeAddonsText"></span>
+                            </div>
+                        </template>
                         <template x-if="biayaPrioritas > 0">
                             <div class="flex justify-between">
                                 <span class="text-gray-500">Biaya prioritas</span>
@@ -1381,6 +1442,12 @@
                             <span class="text-gray-500">Prioritas</span>
                             <span class="font-medium text-gray-900 capitalize" x-text="prioritasText"></span>
                         </div>
+                        <template x-if="selectedAddonsCount > 0">
+                            <div class="flex justify-between items-start">
+                                <span class="text-gray-500">Add-ons</span>
+                                <span class="font-medium text-orange-600 text-right max-w-[60%]" x-text="activeAddonsText"></span>
+                            </div>
+                        </template>
                     </div>
                 </template>
 
@@ -1551,9 +1618,18 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
             lengan_jahitan: '',
             customizations: {}, // dynamic fields
             catatan: '',
+            catatan_addon: '',
             total_qty: 1,
             size: '',
         },
+        addons: {
+            saku: false,
+            knitting: false,
+            logo_timbul: false,
+            sablon: false,
+        },
+        expandedAddons: true,
+        excelImportInfo: null,
         oldGlobalSize: '',
         items: [],
         selectAll: false,
@@ -1987,6 +2063,110 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
             this.clearSelection();
         },
 
+        downloadExcelTemplate() {
+            // Panggil endpoint backend Laravel untuk meng-generate Excel .xlsx dinamis berdasarkan schema kategori
+            const url = `{{ route('pesan.download-template') }}?category_id=${this.selectedCategoryId || ''}`;
+            window.location.href = url;
+        },
+
+        importExcel(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    if (typeof XLSX === 'undefined') {
+                        alert("Library pembaca Excel sedang dimuat, silakan coba lagi dalam beberapa detik.");
+                        return;
+                    }
+
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const json = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+                    if (!json || json.length < 2) {
+                        alert("File Excel kosong atau format tidak sesuai.");
+                        return;
+                    }
+
+                    // Baris 0 adalah Header Kolom
+                    const rawHeader = json[0] || [];
+                    const headerClean = rawHeader.map(h => (h || '').toString().trim());
+                    const headerLower = headerClean.map(h => h.toLowerCase());
+
+                    // Cari kolom standar
+                    let noIdx = headerLower.findIndex(h => h.includes('no') || h.includes('nomor') || h.includes('number'));
+                    let namaIdx = headerLower.findIndex(h => h.includes('nama') || h.includes('name') || h.includes('pemain'));
+                    let sizeIdx = headerLower.findIndex(h => h.includes('ukuran') || h.includes('size'));
+
+                    if (noIdx === -1) noIdx = 0;
+                    if (namaIdx === -1) namaIdx = 1;
+                    if (sizeIdx === -1) sizeIdx = 2;
+
+                    // Petakan kolom atribut dinamis dari activeSchema kategori
+                    const attrMap = {};
+                    this.activeSchema.forEach(attr => {
+                        if (attr.system_tag === 'is_size_type' || attr.id === 'ukuran' || attr.id === 'size') return;
+                        
+                        const attrNameLower = attr.name.toLowerCase().trim();
+                        const attrIdLower = attr.id.toLowerCase().trim();
+
+                        const colIdx = headerLower.findIndex(h => h === attrNameLower || h === attrIdLower || h.includes(attrNameLower));
+                        if (colIdx !== -1) {
+                            attrMap[attr.id] = colIdx;
+                        }
+                    });
+
+                    const newItems = [];
+                    for (let i = 1; i < json.length; i++) {
+                        const row = json[i];
+                        if (!row || row.length === 0) continue;
+                        
+                        const noVal = row[noIdx] !== undefined ? String(row[noIdx]).trim() : '';
+                        const namaVal = row[namaIdx] !== undefined ? String(row[namaIdx]).trim() : '';
+                        const sizeVal = row[sizeIdx] !== undefined ? String(row[sizeIdx]).trim().toUpperCase() : '';
+
+                        if (noVal || namaVal || sizeVal) {
+                            const playerCustomizations = {};
+
+                            // Masukkan data atribut dinamis dari kolom Excel jika ada
+                            Object.keys(attrMap).forEach(attrId => {
+                                const colIdx = attrMap[attrId];
+                                if (row[colIdx] !== undefined && row[colIdx] !== null && String(row[colIdx]).trim() !== '') {
+                                    playerCustomizations[attrId] = String(row[colIdx]).trim();
+                                }
+                            });
+
+                            newItems.push({
+                                selected: false,
+                                no: noVal,
+                                nama: namaVal,
+                                size: sizeVal || this.form.size || '',
+                                customizations: playerCustomizations
+                            });
+                        }
+                    }
+
+                    if (newItems.length > 0) {
+                        this.items = newItems;
+                        this.form.total_qty = newItems.length;
+                        this.excelImportInfo = `Berhasil mengimport ${newItems.length} data pemain beserta spesifikasi kustom dari file Excel!`;
+                    } else {
+                        alert("Tidak ada data pemain yang valid ditemukan di file Excel.");
+                    }
+                } catch (err) {
+                    console.error("Gagal membaca file Excel", err);
+                    alert("Gagal membaca file Excel: " + err.message);
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        },
+
         applyBulkSize() {
             if (!this.bulkForm.size) return;
             this.items.forEach(item => {
@@ -2068,6 +2248,81 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
 
         get specVisibleAttrs() {
             return this.activeSchema.filter(a => !a.depends_on || !a.depends_on.attribute_id || this.form.customizations[a.depends_on.attribute_id] === a.depends_on.value);
+        },
+
+        // --- MOQ VALIDATION UNTUK DROPDOWN ATRIBUT OPSIONAL ---
+        get moqWarnings() {
+            const warnings = [];
+            const qty = parseInt(this.form.total_qty) || 1;
+            const compiled = this.form.customizations || {};
+            const schema = this.activeSchema || [];
+
+            schema.forEach(attr => {
+                const attrId = attr.id;
+                const attrName = (attr.name || '').toLowerCase();
+                const rawVal = compiled[attrId] || '';
+                const val = rawVal.toString().toLowerCase();
+
+                // Jika ada pilihan (bukan kosong, bukan '-pilih-', bukan 'tanpa', bukan 'tidak')
+                if (val && val !== '-pilih-' && !val.includes('tanpa') && !val.includes('tidak')) {
+                    // Cek Kerah / Manset Knitting (MOQ 24)
+                    if ((attrName.includes('knitting') || val.includes('knitting')) && qty < 24) {
+                        warnings.push(`Fitur "${attr.name}" (Opsi: ${rawVal}) membutuhkan minimal order 24 pcs. Jumlah pesanan Anda saat ini: ${qty} pcs.`);
+                    }
+                    // Cek Logo Timbul / Emboss (MOQ 12)
+                    if ((attrName.includes('timbul') || attrName.includes('emboss') || val.includes('timbul') || val.includes('emboss')) && qty < 12) {
+                        warnings.push(`Fitur "${attr.name}" (Opsi: ${rawVal}) membutuhkan minimal order 12 pcs. Jumlah pesanan Anda saat ini: ${qty} pcs.`);
+                    }
+                }
+            });
+
+            return warnings;
+        },
+
+        // --- ADD-ONS & MOQ ---
+        addonMoqRules: {
+            knitting: { moq: 24 },
+            logo_timbul: { moq: 12 },
+        },
+
+        addonMoqStatus(addonKey) {
+            const rule = this.addonMoqRules[addonKey];
+            if (!rule) return { blocked: false, moq: null };
+            const qty = parseInt(this.form.total_qty) || 1;
+            return { blocked: qty < rule.moq, moq: rule.moq };
+        },
+
+        get selectedAddonsCount() {
+            return Object.entries(this.addons).filter(([key, val]) => {
+                if (!val) return false;
+                const status = this.addonMoqStatus(key);
+                return !status.blocked;
+            }).length;
+        },
+
+        get moqWarnings() {
+            const warnings = [];
+            const qty = parseInt(this.form.total_qty) || 1;
+            if (this.addons.knitting && qty < 24) {
+                warnings.push(`Kerah/Manset Knitting memerlukan minimal 24 pcs. Saat ini ${qty} pcs — opsi ini tidak akan diikutsertakan.`);
+            }
+            if (this.addons.logo_timbul && qty < 12) {
+                warnings.push(`Logo Timbul memerlukan minimal 12 pcs. Saat ini ${qty} pcs — opsi ini tidak akan diikutsertakan.`);
+            }
+            return warnings;
+        },
+
+        get activeAddonsText() {
+            const names = {
+                saku: 'Saku',
+                knitting: 'Kerah/Manset Knitting',
+                logo_timbul: 'Logo Timbul',
+                sablon: 'Sablon (Poliflex/DTF)',
+            };
+            return Object.entries(this.addons)
+                .filter(([key, val]) => val && !this.addonMoqStatus(key).blocked)
+                .map(([key]) => names[key] || key)
+                .join(', ');
         },
         
         get sizeOptions() {
@@ -2192,6 +2447,16 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
 
         get estimasiTotal() {
             return this.hargaDasar + this.biayaPrioritas;
+        },
+
+        getAddonsPayload() {
+            const addonsSelected = {};
+            Object.entries(this.addons).forEach(([key, val]) => {
+                if (val && !this.addonMoqStatus(key).blocked) {
+                    addonsSelected[key] = true;
+                }
+            });
+            return addonsSelected;
         },
 
         get validateStep2() {
@@ -2453,6 +2718,23 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
                 formData.append('category_id', this.selectedCategoryId);
             }
 
+            // Add-ons & MOQ payload
+            const addonsPayload = this.getAddonsPayload();
+            formData.append('addons', JSON.stringify(addonsPayload));
+
+            // Tambahkan info add-on ke catatan agar admin melihatnya
+            const addonsText = this.activeAddonsText;
+            if (addonsText) {
+                const addonNote = `[Add-ons Pesanan: ${addonsText}]`;
+                if (this.form.catatan_addon && this.form.catatan_addon.trim()) {
+                    formData.append('catatan_addon', addonNote + '\n' + this.form.catatan_addon.trim());
+                } else {
+                    formData.append('catatan_addon', addonNote);
+                }
+            } else if (this.form.catatan_addon && this.form.catatan_addon.trim()) {
+                formData.append('catatan_addon', this.form.catatan_addon.trim());
+            }
+
             // Append structured items array
             this.items.forEach((item, index) => {
                 const compiled = Object.assign({}, this.form.customizations, item.customizations);
@@ -2703,8 +2985,10 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
                 lengan_jahitan: '',
                 customizations: {},
                 catatan: '',
+                catatan_addon: '',
                 total_qty: 1,
             };
+            this.addons = { saku: false, knitting: false, logo_timbul: false, sablon: false };
             ['pondLogo', 'pondRef'].forEach(id => {
                 const pond = FilePond.find(document.querySelector('#' + id));
                 if (pond) pond.removeFiles();
@@ -2783,11 +3067,13 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
                     subStep: this.subStep,
                     form: JSON.parse(JSON.stringify(this.form)),
                     items: JSON.parse(JSON.stringify(this.items)),
+                    addons: JSON.parse(JSON.stringify(this.addons)),
                     prioritas: this.prioritas,
                     selectedAddressId: this.selectedAddressId,
                     formPhone: this.formPhone,
                     expandedSpecs: this.expandedSpecs,
                     expandedBawahan: this.expandedBawahan,
+                    expandedAddons: this.expandedAddons,
                     addressMode: this.addressMode,
                     contactInfo: JSON.parse(JSON.stringify(this.contactInfo)),
                     addressForm: JSON.parse(JSON.stringify(this.addressForm)),
@@ -2822,6 +3108,8 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
             this.formPhone = data.formPhone || this.formPhone;
             this.expandedSpecs = data.expandedSpecs !== undefined ? data.expandedSpecs : true;
             this.expandedBawahan = data.expandedBawahan !== undefined ? data.expandedBawahan : true;
+            this.expandedAddons = data.expandedAddons !== undefined ? data.expandedAddons : true;
+            if (data.addons) Object.assign(this.addons, data.addons);
             this.addressMode = data.addressMode || 'select';
             if (data.contactInfo) Object.assign(this.contactInfo, data.contactInfo);
             if (data.addressForm) Object.assign(this.addressForm, data.addressForm);
