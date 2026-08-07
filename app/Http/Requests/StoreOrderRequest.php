@@ -46,6 +46,8 @@ class StoreOrderRequest extends FormRequest
             'items.*.size'     => 'nullable|string|max:20',
             'items.*.customizations' => 'nullable|array',
             'catatan'          => 'nullable|string|max:5000',
+            'catatan_addon'    => 'nullable|string|max:2000',
+            'addons'           => 'nullable',
             'total_qty'        => 'nullable|integer|min:1',
             'prioritas'        => 'nullable|string|in:normal,express,super_express',
             'warna_utama'      => 'nullable|string|max:7',

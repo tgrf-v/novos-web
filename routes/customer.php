@@ -79,6 +79,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/api/rating', [ProductInteractionController::class, 'storeRating'])->name('api.rating.store');
     Route::post('/api/wishlist/toggle', [ProductInteractionController::class, 'toggleWishlist'])->name('api.wishlist.toggle');
 
+    Route::get('/pesan/download-template', [OrderController::class, 'downloadTemplate'])->name('pesan.download-template');
     Route::post('/pesan', [OrderController::class, 'store'])->name('pesan.store');
     Route::post('/pesan/cart', [OrderController::class, 'storeCart'])->name('pesan.store-cart');
     Route::post('/pesan/{order:order_number}/approve', [OrderController::class, 'approve'])->name('pesan.approve');

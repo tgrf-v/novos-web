@@ -107,6 +107,30 @@ class OrderController extends Controller
 
             $catatanText = ($data['catatan'] ?? '') ? "=== Detail Pesanan ===\n" . $data['catatan'] : '';
 
+            // Tambahkan keterangan add-ons jika ada
+            $catatanAddon = trim($data['catatan_addon'] ?? '');
+            if (!$catatanAddon) {
+                // Fallback: build from addons JSON
+                $addonsArr = is_array($data['addons'] ?? null)
+                    ? $data['addons']
+                    : (json_decode($data['addons'] ?? '{}', true) ?? []);
+                $addonNames = [
+                    'saku'        => 'Saku',
+                    'knitting'    => 'Kerah/Manset Knitting',
+                    'logo_timbul' => 'Logo Timbul (Emboss)',
+                    'sablon'      => 'Sablon (Poliflex/DTF)',
+                ];
+                $activeAddons = collect($addonsArr)->filter()->keys()
+                    ->map(fn($k) => $addonNames[$k] ?? $k)
+                    ->implode(', ');
+                if ($activeAddons) {
+                    $catatanAddon = '[Add-ons Pesanan: ' . $activeAddons . ']';
+                }
+            }
+            if ($catatanAddon) {
+                $catatanText = $catatanAddon . ($catatanText ? "\n" . $catatanText : '');
+            }
+
             // Bangun ringkasan kustomisasi umum jika ada
             $customizations = is_array($data['customizations'] ?? null)
                 ? $data['customizations']
@@ -651,6 +675,166 @@ class OrderController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Bukti pembayaran berhasil diupload.',
+        ]);
+    }
+
+    /**
+     * Dynamic Excel Template Generator
+     * Dihasilkan secara otomatis (on-the-fly) berdasarkan schema atribut kategori dari database.
+     */
+    public function downloadTemplate(\Illuminate\Http\Request $request)
+    {
+        $categoryId = $request->query('category_id');
+        $category = null;
+        if ($categoryId) {
+            $category = \App\Models\Category::find($categoryId);
+        }
+
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Daftar Pemain');
+
+        // Header standar
+        $headers = ['No Punggung', 'Nama Punggung', 'Ukuran'];
+        $dynamicAttrs = [];
+
+        if ($category && !empty($category->attributes_schema)) {
+            foreach ($category->attributes_schema as $attr) {
+                // Abaikan atribut ukuran jika sudah diwakili oleh kolom Ukuran
+                if (($attr['system_tag'] ?? '') === 'is_size_type' || ($attr['id'] ?? '') === 'ukuran' || ($attr['id'] ?? '') === 'size') {
+                    continue;
+                }
+                $headers[] = $attr['name'] ?? ucwords(str_replace('_', ' ', $attr['id']));
+                $dynamicAttrs[] = $attr;
+            }
+        }
+
+        // Tulis header di baris 1
+        $columnIndex = 1;
+        foreach ($headers as $headerText) {
+            $cellCoordinate = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($columnIndex) . '1';
+            $sheet->setCellValue($cellCoordinate, $headerText);
+            
+            // Format styling header (Background Navy, Teks Putih Bold)
+            $sheet->getStyle($cellCoordinate)->applyFromArray([
+                'font' => [
+                    'bold' => true,
+                    'color' => ['rgb' => 'FFFFFF'],
+                    'size' => 11,
+                ],
+                'fill' => [
+                    'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => '1A237E'],
+                ],
+                'alignment' => [
+                    'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
+                    'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
+                ],
+            ]);
+            $sheet->getColumnDimensionByColumn($columnIndex)->setAutoSize(true);
+            $columnIndex++;
+        }
+
+        // Data Contoh (Baris 2 & 3)
+        $sampleData = [
+            ['10', 'ANDI', 'L'],
+            ['7', 'BUDI', 'XL'],
+        ];
+
+        foreach ($sampleData as $rowIdx => $rowValues) {
+            $rowNum = $rowIdx + 2;
+            foreach ($rowValues as $colIdx => $val) {
+                $cellCoord = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colIdx + 1) . $rowNum;
+                $sheet->setCellValue($cellCoord, $val);
+            }
+        }
+
+        // Buat Data Validation Dropdown di Excel untuk atribut yang memiliki opsi (select/radio)
+        // Diterapkan untuk 100 baris pertama.
+        //
+        // Penting: daftar opsi ditulis ke sheet bantu "Opsi" (disembunyikan) lalu dirujuk via range
+        // (mis. 'Opsi'!$A$1:$A$28). Cara ini dipakai karena Excel membatasi formula list inline
+        // hingga 255 karakter — daftar opsi panjang (mis. Jenis Kerah 28 opsi) ditolak Excel dan
+        // dropdown tidak akan muncul jika opsi ditulis inline sebagai string.
+        $maxRows = 100;
+
+        $helperSheet = new \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet($spreadsheet, 'Opsi');
+        $spreadsheet->addSheet($helperSheet);
+        $helperColIndex = 1;
+
+        // Validation untuk Ukuran (Kolom C / Index 3)
+        $sizeAttr = null;
+        if ($category && !empty($category->attributes_schema)) {
+            foreach ($category->attributes_schema as $attr) {
+                if (($attr['system_tag'] ?? '') === 'is_size_type' || ($attr['id'] ?? '') === 'ukuran' || ($attr['id'] ?? '') === 'size') {
+                    $sizeAttr = $attr;
+                    break;
+                }
+            }
+        }
+        if ($sizeAttr && !empty($sizeAttr['options'])) {
+            $sizeValues = array_values(array_column($sizeAttr['options'], 'value'));
+            $helperCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($helperColIndex);
+            foreach ($sizeValues as $i => $value) {
+                $helperSheet->setCellValue($helperCol . ($i + 1), $value);
+            }
+            $sizeRange = "'Opsi'!{$helperCol}1:{$helperCol}" . count($sizeValues);
+            for ($r = 2; $r <= $maxRows; $r++) {
+                $validation = $sheet->getCell('C' . $r)->getDataValidation();
+                $validation->setType(\PhpOffice\PhpSpreadsheet\Cell\DataValidation::TYPE_LIST);
+                $validation->setErrorStyle(\PhpOffice\PhpSpreadsheet\Cell\DataValidation::STYLE_INFORMATION);
+                $validation->setAllowBlank(true);
+                $validation->setShowInputMessage(true);
+                $validation->setShowErrorMessage(true);
+                $validation->setShowDropDown(true);
+                $validation->setFormula1('=' . $sizeRange);
+            }
+            $helperColIndex++;
+        }
+
+        // Validation untuk Atribut Dinamis Tambahan (Kolom D dan seterusnya)
+        $colOffset = 4; // Start at Column D
+        foreach ($dynamicAttrs as $attr) {
+            if (!empty($attr['options']) && is_array($attr['options'])) {
+                $optValues = array_values(array_filter(
+                    array_column($attr['options'], 'value'),
+                    fn ($v) => $v !== null && trim((string) $v) !== ''
+                ));
+                if (!empty($optValues)) {
+                    $helperCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($helperColIndex);
+                    foreach ($optValues as $i => $value) {
+                        $helperSheet->setCellValue($helperCol . ($i + 1), $value);
+                    }
+                    $optRange = "'Opsi'!{$helperCol}1:{$helperCol}" . count($optValues);
+                    $colLetter = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colOffset);
+                    for ($r = 2; $r <= $maxRows; $r++) {
+                        $validation = $sheet->getCell($colLetter . $r)->getDataValidation();
+                        $validation->setType(\PhpOffice\PhpSpreadsheet\Cell\DataValidation::TYPE_LIST);
+                        $validation->setErrorStyle(\PhpOffice\PhpSpreadsheet\Cell\DataValidation::STYLE_INFORMATION);
+                        $validation->setAllowBlank(true);
+                        $validation->setShowInputMessage(true);
+                        $validation->setShowErrorMessage(true);
+                        $validation->setShowDropDown(true);
+                        $validation->setFormula1('=' . $optRange);
+                    }
+                    $helperColIndex++;
+                }
+            }
+            $colOffset++;
+        }
+
+        $helperSheet->setSheetState(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet::SHEETSTATE_HIDDEN);
+
+        $categorySlug = $category ? \Illuminate\Support\Str::slug($category->name) : 'umum';
+        $fileName = 'Template_Pemain_' . strtoupper($categorySlug) . '.xlsx';
+
+        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
+        }, $fileName, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Cache-Control' => 'max-age=0',
         ]);
     }
 
