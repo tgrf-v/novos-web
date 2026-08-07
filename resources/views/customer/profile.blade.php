@@ -1812,17 +1812,49 @@ function profileDashboard(orders = [], user = {}, initialAddresses = [], initial
             return '-';
         },
 
-        // Kolom Keterangan modal Detail Transaksi: hanya atribut opsional yang dipilih,
-        // kecuali atribut wajib spesifikasi (kerah, bahan, pola, lengan, size).
+        // Kolom Keterangan modal Detail Transaksi: nilai spesifikasi yang menyimpang dari mayoritas
+        // (minoritas) + atribut opsional yang dipilih. Meniru logika kolom Keterangan halaman admin.
         getItemKeterangan(detail) {
             const cust = (typeof detail?.customizations === 'string')
                 ? JSON.parse(detail.customizations || '{}')
                 : (detail?.customizations || {});
+
+            const specKeys = ['jenis_bahan', 'jenis_kerah', 'jenis_pola', 'lengan'];
+            const parts = [];
+
             if (cust && Object.keys(cust).length > 0) {
-                const requiredKeys = ['jenis_kerah', 'jenis_bahan', 'jenis_pola', 'lengan', 'size', 'ukuran'];
-                const parts = Object.entries(cust)
-                    .filter(([k, v]) => !requiredKeys.includes(k) && v !== undefined && v !== null && String(v).trim() !== '')
-                    .map(([k, v]) => String(v).trim());
+                // Nilai mayoritas per atribut spesifikasi (mode dari seluruh item pesanan)
+                const majority = {};
+                specKeys.forEach(k => {
+                    const counts = {};
+                    (this.selectedOrder?.item_details || []).forEach(d => {
+                        let raw = d?.customizations;
+                        if (typeof raw === 'string') raw = JSON.parse(raw || '{}');
+                        const key = String((raw && raw[k]) || '').trim().toUpperCase();
+                        if (key && key !== '-') counts[key] = (counts[key] || 0) + 1;
+                    });
+                    majority[k] = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || '';
+                });
+
+                // Nilai spesifikasi yang menyimpang dari mayoritas (minoritas)
+                specKeys.forEach(k => {
+                    const v = cust[k];
+                    if (v !== undefined && v !== null && String(v).trim() !== '' && String(v).trim() !== '-') {
+                        const val = String(v).trim();
+                        if (majority[k] && val.toUpperCase() !== majority[k]) {
+                            parts.push(val);
+                        }
+                    }
+                });
+
+                // Atribut opsional (bukan spesifikasi wajib, bukan size)
+                Object.entries(cust).forEach(([k, v]) => {
+                    if (!specKeys.includes(k) && !['size', 'ukuran'].includes(k) &&
+                        v !== undefined && v !== null && String(v).trim() !== '' && String(v).trim() !== '-') {
+                        parts.push(String(v).trim());
+                    }
+                });
+
                 if (parts.length > 0) return parts.join(', ');
             }
             return detail?.keterangan || '-';

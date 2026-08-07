@@ -1184,12 +1184,12 @@
                                 <span class="text-gray-500">Lengan & Jahitan</span>
                                 <span class="font-medium text-gray-900" x-text="form.lengan_jahitan"></span>
                             </div>
-                            <template x-if="form.customizations && Object.keys(form.customizations).length > 0">
+                            <template x-if="Object.keys(summaryCustomizations).length > 0">
                                 <div class="contents">
-                                    <template x-for="keyName in Object.keys(form.customizations)" :key="keyName">
-                                        <div class="flex justify-between" x-show="form.customizations[keyName]">
-                                            <span class="text-gray-500" x-text="keyName.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())"></span>
-                                            <span class="font-medium text-gray-900" x-text="form.customizations[keyName]"></span>
+                                    <template x-for="keyName in Object.keys(summaryCustomizations)" :key="keyName">
+                                        <div class="flex justify-between items-start gap-3" x-show="summaryCustomizations[keyName]">
+                                            <span class="text-gray-500 shrink-0" x-text="keyName.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())"></span>
+                                            <span class="font-medium text-gray-900 text-right max-w-[60%]" x-text="summaryCustomizations[keyName]"></span>
                                         </div>
                                     </template>
                                 </div>
@@ -1364,12 +1364,12 @@
                             <span class="text-gray-500">Sponsor</span>
                             <span class="font-medium text-gray-900" x-text="form.detail_sponsor || '-'"></span>
                         </div>
-                        <template x-if="form.customizations && Object.keys(form.customizations).length > 0">
+                        <template x-if="Object.keys(summaryCustomizations).length > 0">
                             <div class="contents">
-                                <template x-for="keyName in Object.keys(form.customizations)" :key="keyName">
-                                    <div class="flex justify-between" x-show="form.customizations[keyName]">
-                                        <span class="text-gray-500" x-text="keyName.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())"></span>
-                                        <span class="font-medium text-gray-900" x-text="form.customizations[keyName] || '-'"></span>
+                                <template x-for="keyName in Object.keys(summaryCustomizations)" :key="keyName">
+                                    <div class="flex justify-between items-start gap-3" x-show="summaryCustomizations[keyName]">
+                                        <span class="text-gray-500 shrink-0" x-text="keyName.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())"></span>
+                                        <span class="font-medium text-gray-900 text-right max-w-[60%]" x-text="summaryCustomizations[keyName]"></span>
                                     </div>
                                 </template>
                             </div>
@@ -1998,12 +1998,15 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
         getCompiledCustomizations(item) {
             const compiled = Object.assign({}, this.form.customizations, item.customizations);
             const schema = this.activeSchema;
+            const sizeAttr = this.getSizeAttr(schema);
             
             const result = [];
             
             schema.forEach(attr => {
                 if (this.isAttrActive(attr, item)) {
-                    const val = compiled[attr.id];
+                    const val = (sizeAttr && attr.id === sizeAttr.id)
+                        ? (item.size || compiled[attr.id] || this.form.size)
+                        : compiled[attr.id];
                     if (val) {
                         result.push({
                             key: attr.id,
@@ -2069,6 +2072,16 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
             window.location.href = url;
         },
 
+        normalizeHeader(str) {
+            return (str || '')
+                .toString()
+                .toLowerCase()
+                .replace(/&/g, ' and ')
+                .replace(/[^a-z0-9]+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        },
+
         importExcel(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -2078,88 +2091,298 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
                 try {
                     const data = new Uint8Array(e.target.result);
                     if (typeof XLSX === 'undefined') {
-                        alert("Library pembaca Excel sedang dimuat, silakan coba lagi dalam beberapa detik.");
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Perpustakaan Excel belum dimuat',
+                            text: 'Library pembaca Excel sedang dimuat, silakan coba lagi dalam beberapa detik.',
+                        });
                         return;
                     }
 
                     const workbook = XLSX.read(data, { type: 'array' });
-                    const firstSheetName = workbook.SheetNames[0];
-                    const worksheet = workbook.Sheets[firstSheetName];
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
                     const json = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
 
-                    if (!json || json.length < 2) {
-                        alert("File Excel kosong atau format tidak sesuai.");
+                    if (!json || json.length === 0) {
+                        Swal.fire({ icon: 'error', title: 'File Kosong', text: 'File Excel kosong atau format tidak sesuai.' });
                         return;
                     }
 
-                    // Baris 0 adalah Header Kolom
-                    const rawHeader = json[0] || [];
-                    const headerClean = rawHeader.map(h => (h || '').toString().trim());
-                    const headerLower = headerClean.map(h => h.toLowerCase());
+                    // ── Deteksi baris header secara otomatis (tidak selalu baris pertama) ──
+                    const schema = this.activeSchema || [];
+                    const sizeAttr = this.getSizeAttr(schema);
+                    const knownKeys = ['no punggung', 'no', 'nomor', 'nama punggung', 'nama', 'name', 'pemain', 'ukuran', 'size', 'jumlah', 'qty'];
+                    let headerRowIdx = -1;
+                    for (let r = 0; r < Math.min(json.length, 10); r++) {
+                        const row = json[r] || [];
+                        let hits = 0;
+                        row.forEach((cell) => {
+                            const norm = this.normalizeHeader(cell);
+                            if (norm && knownKeys.some(k => norm === k || norm.includes(k))) hits++;
+                        });
+                        if (hits >= 2) { headerRowIdx = r; break; }
+                    }
+                    if (headerRowIdx === -1) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Header Tidak Ditemukan',
+                            text: 'Tidak dapat menemukan baris header (No Punggung / Nama Punggung / Ukuran). Pastikan file menggunakan format template Novos.',
+                        });
+                        return;
+                    }
 
-                    // Cari kolom standar
-                    let noIdx = headerLower.findIndex(h => h.includes('no') || h.includes('nomor') || h.includes('number'));
-                    let namaIdx = headerLower.findIndex(h => h.includes('nama') || h.includes('name') || h.includes('pemain'));
-                    let sizeIdx = headerLower.findIndex(h => h.includes('ukuran') || h.includes('size'));
+                    const headerNorm = (json[headerRowIdx] || []).map(h => this.normalizeHeader(h));
 
-                    if (noIdx === -1) noIdx = 0;
-                    if (namaIdx === -1) namaIdx = 1;
-                    if (sizeIdx === -1) sizeIdx = 2;
+                    const findCol = (needles) => {
+                        for (let c = 0; c < headerNorm.length; c++) {
+                            const h = headerNorm[c];
+                            if (!h) continue;
+                            for (const n of needles) {
+                                if (h === n || h.includes(n) || n.includes(h)) return c;
+                            }
+                        }
+                        return -1;
+                    };
 
-                    // Petakan kolom atribut dinamis dari activeSchema kategori
+                    const noIdx = findCol(['no punggung', 'nomor punggung', 'nomor', 'no']);
+                    const namaIdx = findCol(['nama punggung', 'nama pemain', 'nama belakang', 'nama', 'name']);
+                    const sizeIdx = findCol(['ukuran', 'size']);
+
+                    // ── Petakan atribut dinamis dari schema (matching bertingkat) ──
                     const attrMap = {};
-                    this.activeSchema.forEach(attr => {
-                        if (attr.system_tag === 'is_size_type' || attr.id === 'ukuran' || attr.id === 'size') return;
-                        
-                        const attrNameLower = attr.name.toLowerCase().trim();
-                        const attrIdLower = attr.id.toLowerCase().trim();
+                    const unmatchedAttrs = [];
+                    schema.forEach(attr => {
+                        const attrId = attr.id || '';
+                        const isSize = (sizeAttr && sizeAttr.id === attrId) || attrId === 'ukuran' || attrId === 'size';
+                        if (isSize) return;
 
-                        const colIdx = headerLower.findIndex(h => h === attrNameLower || h === attrIdLower || h.includes(attrNameLower));
-                        if (colIdx !== -1) {
-                            attrMap[attr.id] = colIdx;
+                        const nameNorm = this.normalizeHeader(attr.name);
+                        const idNorm = this.normalizeHeader(attrId);
+                        let col = -1;
+
+                        // Level 1: exact match (name / id)
+                        col = headerNorm.indexOf(nameNorm);
+                        if (col === -1) col = headerNorm.indexOf(idNorm);
+
+                        // Level 2: contains (dua arah)
+                        if (col === -1) {
+                            for (let c = 0; c < headerNorm.length; c++) {
+                                const h = headerNorm[c];
+                                if (h && nameNorm && (h.includes(nameNorm) || nameNorm.includes(h))) { col = c; break; }
+                            }
+                        }
+
+                        // Level 3: token overlap (minimal 2 token cocok)
+                        if (col === -1) {
+                            const nameTokens = nameNorm.split(' ').filter(Boolean);
+                            for (let c = 0; c < headerNorm.length; c++) {
+                                const h = headerNorm[c];
+                                if (!h) continue;
+                                const hTokens = h.split(' ').filter(Boolean);
+                                const shorter = nameTokens.length <= hTokens.length ? nameTokens : hTokens;
+                                const longer = nameTokens.length <= hTokens.length ? hTokens : nameTokens;
+                                if (shorter.length >= 2 && shorter.every(t => longer.includes(t))) { col = c; break; }
+                            }
+                        }
+
+                        if (col !== -1) {
+                            attrMap[attrId] = col;
+                        } else {
+                            unmatchedAttrs.push(attr.name || attrId);
                         }
                     });
 
+                    // ── Kamus opsi kanonik untuk validasi nilai ──
+                    const sizeLookup = {};
+                    const sizeOpts = sizeAttr && Array.isArray(sizeAttr.options) ? sizeAttr.options : [];
+                    sizeOpts.forEach(o => { const v = String(o.value ?? '').trim(); if (v) sizeLookup[v.toLowerCase()] = v; });
+
+                    const optionLookup = {};
+                    schema.forEach(attr => {
+                        const list = [];
+                        (attr.options || []).forEach(o => {
+                            const v = String(o.value ?? '').trim();
+                            if (v) list.push({ key: v.toLowerCase(), value: v });
+                        });
+                        optionLookup[attr.id] = list;
+                    });
+                    const getAttrName = (attrId) => {
+                        const a = schema.find(x => x.id === attrId);
+                        return a ? (a.name || attrId) : attrId;
+                    };
+
+                    // ── Parse baris + validasi (skip & laporan) ──
                     const newItems = [];
-                    for (let i = 1; i < json.length; i++) {
-                        const row = json[i];
-                        if (!row || row.length === 0) continue;
-                        
-                        const noVal = row[noIdx] !== undefined ? String(row[noIdx]).trim() : '';
-                        const namaVal = row[namaIdx] !== undefined ? String(row[namaIdx]).trim() : '';
-                        const sizeVal = row[sizeIdx] !== undefined ? String(row[sizeIdx]).trim().toUpperCase() : '';
+                    const skippedReasons = [];
+                    const seenNos = new Set();
 
-                        if (noVal || namaVal || sizeVal) {
-                            const playerCustomizations = {};
+                    for (let i = headerRowIdx + 1; i < json.length; i++) {
+                        const row = json[i] || [];
+                        const isEmptyRow = row.every(cell => cell === undefined || cell === null || String(cell).trim() === '');
+                        if (isEmptyRow) continue;
 
-                            // Masukkan data atribut dinamis dari kolom Excel jika ada
-                            Object.keys(attrMap).forEach(attrId => {
-                                const colIdx = attrMap[attrId];
-                                if (row[colIdx] !== undefined && row[colIdx] !== null && String(row[colIdx]).trim() !== '') {
-                                    playerCustomizations[attrId] = String(row[colIdx]).trim();
-                                }
-                            });
+                        const rowNum = i + 1;
+                        const cellAt = (idx) => (idx >= 0 && row[idx] !== undefined && row[idx] !== null) ? String(row[idx]).trim() : '';
 
-                            newItems.push({
-                                selected: false,
-                                no: noVal,
-                                nama: namaVal,
-                                size: sizeVal || this.form.size || '',
-                                customizations: playerCustomizations
-                            });
+                        const noVal = cellAt(noIdx);
+                        const namaVal = cellAt(namaIdx);
+                        const rawSize = cellAt(sizeIdx);
+
+                        if (!noVal && !namaVal && !rawSize) continue;
+
+                        const reasons = [];
+
+                        if (noVal && !/^\d+$/.test(noVal)) {
+                            reasons.push(`No punggung "${noVal}" bukan angka`);
+                        } else if (noVal) {
+                            const key = noVal.toLowerCase();
+                            if (seenNos.has(key)) {
+                                reasons.push(`No punggung "${noVal}" duplikat`);
+                            } else {
+                                seenNos.add(key);
+                            }
                         }
+
+                        let finalSize = rawSize || this.form.size || '';
+                        if (finalSize) {
+                            const canon = sizeLookup[finalSize.toLowerCase()];
+                            if (canon) {
+                                finalSize = canon;
+                            } else if (Object.keys(sizeLookup).length > 0) {
+                                reasons.push(`Ukuran "${finalSize}" tidak tersedia`);
+                            }
+                        } else if (sizeAttr && sizeAttr.required !== false) {
+                            reasons.push('Ukuran tidak diisi');
+                        }
+
+                        const playerCustomizations = {};
+                        Object.keys(attrMap).forEach(attrId => {
+                            const val = cellAt(attrMap[attrId]);
+                            if (!val) return;
+
+                            const attr = schema.find(x => x.id === attrId);
+                            if (attr && attr.depends_on && attr.depends_on.attribute_id) {
+                                const parentVal = playerCustomizations[attr.depends_on.attribute_id] !== undefined
+                                    ? playerCustomizations[attr.depends_on.attribute_id]
+                                    : cellAt(attrMap[attr.depends_on.attribute_id]);
+                                if (parentVal !== attr.depends_on.value) {
+                                    reasons.push(`"${getAttrName(attrId)}" tidak berlaku untuk "${parentVal || '-'}"`);
+                                    return;
+                                }
+                            }
+
+                            const lookup = optionLookup[attrId] || [];
+                            if (lookup.length > 0) {
+                                const canon = lookup.find(o => o.key === val.toLowerCase());
+                                if (canon) {
+                                    playerCustomizations[attrId] = canon.value;
+                                } else {
+                                    reasons.push(`"${getAttrName(attrId)}" "${val}" tidak valid`);
+                                }
+                            } else {
+                                playerCustomizations[attrId] = val;
+                            }
+                        });
+
+                        if (reasons.length > 0) {
+                            skippedReasons.push(`Baris ${rowNum}: ${reasons.join('; ')}`);
+                            continue;
+                        }
+
+                        if (sizeAttr && finalSize) {
+                            playerCustomizations[sizeAttr.id] = finalSize;
+                        }
+
+                        newItems.push({
+                            selected: false,
+                            no: noVal,
+                            nama: namaVal,
+                            size: finalSize,
+                            customizations: playerCustomizations,
+                        });
                     }
 
-                    if (newItems.length > 0) {
+                    const applyImport = () => {
                         this.items = newItems;
                         this.form.total_qty = newItems.length;
+
+                        // Promosikan nilai atribut yang seragam di semua baris ke spesifikasi utama,
+                        // agar Ringkasan Pesanan menampilkan atribut hasil import Excel.
+                        const schema = this.activeSchema || [];
+                        const valuesByAttr = {};
+                        schema.forEach(attr => { valuesByAttr[attr.id] = new Set(); });
+                        newItems.forEach(it => {
+                            Object.entries(it.customizations || {}).forEach(([k, v]) => {
+                                if (v !== undefined && v !== null && String(v).trim() !== '') {
+                                    if (valuesByAttr[k]) valuesByAttr[k].add(String(v).trim());
+                                }
+                            });
+                        });
+                        schema.forEach(attr => {
+                            const set = valuesByAttr[attr.id];
+                            if (set && set.size === 1) {
+                                this.form.customizations[attr.id] = [...set][0];
+                            }
+                        });
+
                         this.excelImportInfo = `Berhasil mengimport ${newItems.length} data pemain beserta spesifikasi kustom dari file Excel!`;
+                    };
+
+                    if (newItems.length === 0) {
+                        const text = skippedReasons.length > 0
+                            ? skippedReasons.slice(0, 20).join('\n')
+                            : 'Tidak ada data pemain yang valid ditemukan di file Excel.';
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Import Gagal',
+                            html: '<div class="text-left text-xs whitespace-pre-line max-h-60 overflow-y-auto">' + text.replace(/</g, '&lt;') + '</div>',
+                        });
+                        return;
+                    }
+
+                    const hasExisting = this.items.some(it => {
+                        const hasCust = it.customizations && Object.keys(it.customizations).some(k => String(it.customizations[k] || '').trim() !== '');
+                        return (it.no && String(it.no).trim()) || (it.nama && String(it.nama).trim()) || hasCust;
+                    });
+
+                    const finish = () => {
+                        applyImport();
+                        const htmlParts = [`<b>${newItems.length} data pemain berhasil diimport.</b>`];
+                        if (skippedReasons.length > 0) {
+                            htmlParts.push(`<div class="text-left mt-2"><span class="font-semibold text-amber-700">${skippedReasons.length} baris dilewati:</span><div class="text-xs whitespace-pre-line mt-1 text-red-600 max-h-40 overflow-y-auto">${skippedReasons.map(r => r.replace(/</g, '&lt;')).join('\n')}</div></div>`);
+                        }
+                        if (unmatchedAttrs.length > 0) {
+                            htmlParts.push(`<div class="text-left mt-2"><span class="font-semibold text-gray-500">Kolom atribut tidak ditemukan:</span><div class="text-xs mt-1">${unmatchedAttrs.map(a => a.replace(/</g, '&lt;')).join(', ')}</div></div>`);
+                        }
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Import Berhasil',
+                            html: htmlParts.join(''),
+                        });
+                    };
+
+                    if (hasExisting) {
+                        Swal.fire({
+                            icon: 'question',
+                            title: 'Timpa Daftar Pemain?',
+                            text: `Daftar pemain yang sudah terisi akan diganti dengan ${newItems.length} data dari file Excel. Lanjutkan?`,
+                            showCancelButton: true,
+                            confirmButtonText: 'Ya, Timpa',
+                            cancelButtonText: 'Batal',
+                            confirmButtonColor: '#1a237e',
+                        }).then((result) => {
+                            if (result.isConfirmed) finish();
+                        });
                     } else {
-                        alert("Tidak ada data pemain yang valid ditemukan di file Excel.");
+                        finish();
                     }
                 } catch (err) {
                     console.error("Gagal membaca file Excel", err);
-                    alert("Gagal membaca file Excel: " + err.message);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Membaca Excel',
+                        text: err.message || 'Terjadi kesalahan saat membaca file Excel.',
+                    });
                 } finally {
                     event.target.value = '';
                 }
@@ -2244,6 +2467,41 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
         get activeSchema() {
             const cat = this.categories.find(c => c.id == this.selectedCategoryId);
             return (cat && cat.attributes_schema) ? cat.attributes_schema : [];
+        },
+
+        get summaryCustomizations() {
+            const schema = this.activeSchema || [];
+            const result = {};
+            const counts = {};
+            schema.forEach(attr => { counts[attr.id] = new Map(); });
+
+            const compiledList = (this.items && this.items.length > 0)
+                ? this.items.map(it => Object.assign({}, this.form.customizations || {}, it.customizations || {}))
+                : [Object.assign({}, this.form.customizations || {})];
+
+            compiledList.forEach(compiled => {
+                Object.entries(compiled).forEach(([k, v]) => {
+                    if (v !== undefined && v !== null && String(v).trim() !== '') {
+                        const key = String(v).trim();
+                        if (counts[k]) counts[k].set(key, (counts[k].get(key) || 0) + 1);
+                    }
+                });
+            });
+
+            schema.forEach(attr => {
+                const map = counts[attr.id];
+                if (!map || map.size === 0) return;
+                if (map.size === 1) {
+                    result[attr.id] = [...map.keys()][0];
+                } else {
+                    result[attr.id] = [...map.entries()]
+                        .sort((a, b) => b[1] - a[1])
+                        .map(([val, n]) => `${val} (${n})`)
+                        .join(', ');
+                }
+            });
+
+            return result;
         },
 
         get specVisibleAttrs() {
