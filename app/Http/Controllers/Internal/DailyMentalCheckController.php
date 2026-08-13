@@ -280,12 +280,12 @@ class DailyMentalCheckController extends Controller
 
     public function getReport(Request $request)
     {
-        return response()->json($this->buildReportData());
+        return response()->json($this->buildReportData($request));
     }
 
     public function exportReportCsv(Request $request)
     {
-        $data = $this->buildReportData();
+        $data = $this->buildReportData($request);
 
         $filename = 'mental-check-report-' . now()->format('Ymd-His') . '.csv';
         $headers = [
@@ -298,10 +298,10 @@ class DailyMentalCheckController extends Controller
             fputs($file, "\xEF\xBB\xBF");
 
             fputcsv($file, ['LAPORAN DAILY MENTAL CHECK', '', '']);
-            fputcsv($file, ['Periode', now()->subDays(6)->format('d/m/Y') . ' s/d ' . now()->format('d/m/Y'), '']);
+            fputcsv($file, ['Periode', Carbon::parse($data['period']['start_date'])->format('d/m/Y') . ' s/d ' . Carbon::parse($data['period']['end_date'])->format('d/m/Y'), '']);
             fputcsv($file, ['', '', '']);
 
-            fputcsv($file, ['A. Ringkasan Hari Ini', '', '']);
+            fputcsv($file, ['A. Ringkasan (' . Carbon::parse($data['period']['end_date'])->format('d/m/Y') . ')', '', '']);
             fputcsv($file, ['Metrik', 'Nilai', '']);
             fputcsv($file, ['Total Staff', $data['today_summary']['total_staff'], '']);
             fputcsv($file, ['Sudah Check-in', $data['today_summary']['checked'], '']);
@@ -309,7 +309,7 @@ class DailyMentalCheckController extends Controller
             fputcsv($file, ['Perlu Perhatian', $data['today_summary']['need_attention'], '']);
             fputcsv($file, ['', '', '']);
 
-            fputcsv($file, ['B. Kondisi Staff Hari Ini', '', '', '', '', '']);
+            fputcsv($file, ['B. Kondisi Staff (' . Carbon::parse($data['period']['end_date'])->format('d/m/Y') . ')', '', '', '', '', '']);
             fputcsv($file, ['Staff', 'Role', 'Daily Check', 'Skor', 'Butuh Bantuan', 'Micro-Break']);
             foreach ($data['staff_today'] as $s) {
                 fputcsv($file, [
@@ -323,11 +323,11 @@ class DailyMentalCheckController extends Controller
             }
             fputcsv($file, ['', '', '', '', '', '']);
 
-            fputcsv($file, ['C. Ringkasan 7 Hari', '', '', '', '', '']);
+            fputcsv($file, ['C. Ringkasan ' . $data['period']['days'] . ' Hari', '', '', '', '', '']);
             fputcsv($file, ['Hari', 'Diisi', 'Rata-rata', 'Baik', 'Perhatian', 'Pendampingan']);
             foreach ($data['week_summary'] as $day) {
                 fputcsv($file, [
-                    $day['label'],
+                    $day['label'] . ' ' . Carbon::parse($day['date'])->format('d/m'),
                     $day['total_filled'] . '/' . $data['today_summary']['total_staff'],
                     $day['avg_score'] ?? '-',
                     $day['baik'],
@@ -337,7 +337,7 @@ class DailyMentalCheckController extends Controller
             }
             fputcsv($file, ['', '', '', '', '', '']);
 
-            fputcsv($file, ['D. Statistik Staff (7 Hari)', '', '', '', '', '']);
+            fputcsv($file, ['D. Statistik Staff (' . $data['period']['days'] . ' Hari)', '', '', '', '', '']);
             fputcsv($file, ['Staff', 'Role', 'Hari', 'Rata-rata', 'Kategori Terburuk', 'Micro']);
             foreach ($data['staff_stats'] as $s) {
                 $worst = $s['worst_category']
@@ -346,10 +346,10 @@ class DailyMentalCheckController extends Controller
                 fputcsv($file, [
                     $s['name'],
                     $s['role'],
-                    $s['total_days'] . '/7',
+                    $s['total_days'] . '/' . $data['period']['days'],
                     $s['avg_score'] ?? '-',
                     $worst,
-                    $s['micro_days'] . '/7',
+                    $s['micro_days'] . '/' . $data['period']['days'],
                 ]);
             }
 
@@ -361,7 +361,7 @@ class DailyMentalCheckController extends Controller
 
     public function exportReportExcel(Request $request)
     {
-        $data = $this->buildReportData();
+        $data = $this->buildReportData($request);
 
         $filename = 'mental-check-report-' . now()->format('Ymd-His') . '.xls';
         $headers = [
@@ -376,10 +376,10 @@ class DailyMentalCheckController extends Controller
             echo '<table border="1">';
 
             echo '<tr><th colspan="6" style="font-size:14px;text-align:center;background:#1a237e;color:white;">LAPORAN DAILY MENTAL CHECK</th></tr>';
-            echo '<tr><td colspan="6" style="text-align:center;font-weight:bold;">Periode: ' . now()->subDays(6)->format('d/m/Y') . ' s/d ' . now()->format('d/m/Y') . '</td></tr>';
+            echo '<tr><td colspan="6" style="text-align:center;font-weight:bold;">Periode: ' . Carbon::parse($data['period']['start_date'])->format('d/m/Y') . ' s/d ' . Carbon::parse($data['period']['end_date'])->format('d/m/Y') . '</td></tr>';
             echo '<tr><td colspan="6"></td></tr>';
 
-            echo '<tr><th colspan="6" style="text-align:left;background:#e5e7eb;font-weight:bold;">A. Ringkasan Hari Ini</th></tr>';
+            echo '<tr><th colspan="6" style="text-align:left;background:#e5e7eb;font-weight:bold;">A. Ringkasan (' . Carbon::parse($data['period']['end_date'])->format('d/m/Y') . ')</th></tr>';
             echo '<tr><th style="font-weight:bold;">Metrik</th><th style="font-weight:bold;">Nilai</th><th colspan="4"></th></tr>';
             echo '<tr><td>Total Staff</td><td style="font-weight:bold;">' . $data['today_summary']['total_staff'] . '</td><td colspan="4"></td></tr>';
             echo '<tr><td>Sudah Check-in</td><td style="font-weight:bold;color:#16a34a;">' . $data['today_summary']['checked'] . '</td><td colspan="4"></td></tr>';
@@ -387,7 +387,7 @@ class DailyMentalCheckController extends Controller
             echo '<tr><td>Perlu Perhatian</td><td style="font-weight:bold;color:#dc2626;">' . $data['today_summary']['need_attention'] . '</td><td colspan="4"></td></tr>';
             echo '<tr><td colspan="6"></td></tr>';
 
-            echo '<tr><th colspan="6" style="text-align:left;background:#e5e7eb;font-weight:bold;">B. Kondisi Staff Hari Ini</th></tr>';
+            echo '<tr><th colspan="6" style="text-align:left;background:#e5e7eb;font-weight:bold;">B. Kondisi Staff (' . Carbon::parse($data['period']['end_date'])->format('d/m/Y') . ')</th></tr>';
             echo '<tr><th>Staff</th><th>Role</th><th>Daily Check</th><th>Skor</th><th>Butuh Bantuan</th><th>Micro-Break</th></tr>';
             foreach ($data['staff_today'] as $s) {
                 $daily = $s['daily_check']
@@ -400,20 +400,20 @@ class DailyMentalCheckController extends Controller
             }
             echo '<tr><td colspan="6"></td></tr>';
 
-            echo '<tr><th colspan="6" style="text-align:left;background:#e5e7eb;font-weight:bold;">C. Ringkasan 7 Hari</th></tr>';
+            echo '<tr><th colspan="6" style="text-align:left;background:#e5e7eb;font-weight:bold;">C. Ringkasan ' . $data['period']['days'] . ' Hari</th></tr>';
             echo '<tr><th>Hari</th><th>Diisi</th><th>Rata-rata</th><th>Baik</th><th>Perhatian</th><th>Pendampingan</th></tr>';
             foreach ($data['week_summary'] as $day) {
-                echo '<tr><td>' . e($day['label']) . '</td><td>' . $day['total_filled'] . '/' . $data['today_summary']['total_staff'] . '</td><td>' . ($day['avg_score'] ?? '-') . '</td><td>' . $day['baik'] . '</td><td>' . $day['perlu_perhatian'] . '</td><td>' . $day['perlu_pendampingan'] . '</td></tr>';
+                echo '<tr><td>' . e($day['label']) . ' ' . Carbon::parse($day['date'])->format('d/m') . '</td><td>' . $day['total_filled'] . '/' . $data['today_summary']['total_staff'] . '</td><td>' . ($day['avg_score'] ?? '-') . '</td><td>' . $day['baik'] . '</td><td>' . $day['perlu_perhatian'] . '</td><td>' . $day['perlu_pendampingan'] . '</td></tr>';
             }
             echo '<tr><td colspan="6"></td></tr>';
 
-            echo '<tr><th colspan="6" style="text-align:left;background:#e5e7eb;font-weight:bold;">D. Statistik Staff (7 Hari)</th></tr>';
+            echo '<tr><th colspan="6" style="text-align:left;background:#e5e7eb;font-weight:bold;">D. Statistik Staff (' . $data['period']['days'] . ' Hari)</th></tr>';
             echo '<tr><th>Staff</th><th>Role</th><th>Hari</th><th>Rata-rata</th><th>Kategori Terburuk</th><th>Micro</th></tr>';
             foreach ($data['staff_stats'] as $s) {
                 $worst = $s['worst_category']
                     ? ($s['worst_category'] === 'baik' ? 'Baik' : ($s['worst_category'] === 'perlu_perhatian' ? 'Perhatian' : 'Pendampingan'))
                     : '-';
-                echo '<tr><td>' . e($s['name']) . '</td><td>' . e($s['role']) . '</td><td>' . $s['total_days'] . '/7</td><td>' . ($s['avg_score'] ?? '-') . '</td><td>' . $worst . '</td><td>' . $s['micro_days'] . '/7</td></tr>';
+                echo '<tr><td>' . e($s['name']) . '</td><td>' . e($s['role']) . '</td><td>' . $s['total_days'] . '/' . $data['period']['days'] . '</td><td>' . ($s['avg_score'] ?? '-') . '</td><td>' . $worst . '</td><td>' . $s['micro_days'] . '/' . $data['period']['days'] . '</td></tr>';
             }
 
             echo '</table>';
@@ -423,10 +423,48 @@ class DailyMentalCheckController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    private function buildReportData(): array
+    private function resolveDateRange(Request $request): array
     {
         $today = Carbon::today();
-        $weekAgo = $today->copy()->subDays(6);
+
+        try {
+            switch ($request->get('filter', '7hari')) {
+                case '1bulan':
+                    return [$today->copy()->subDays(29), $today->copy()];
+
+                case 'custom':
+                    $startDate = $request->filled('start_date') ? Carbon::parse($request->start_date)->startOfDay() : null;
+                    $endDate = $request->filled('end_date') ? Carbon::parse($request->end_date)->startOfDay() : null;
+
+                    if (!$startDate || !$endDate) {
+                        return [$today->copy()->subDays(6), $today->copy()];
+                    }
+
+                    if ($endDate->lt($startDate)) {
+                        [$startDate, $endDate] = [$endDate, $startDate];
+                    }
+
+                    if ($endDate->gt($today)) {
+                        $endDate = $today->copy();
+                    }
+
+                    if ($startDate->gt($endDate)) {
+                        $startDate = $endDate->copy();
+                    }
+
+                    return [$startDate, $endDate];
+
+                default:
+                    return [$today->copy()->subDays(6), $today->copy()];
+            }
+        } catch (\Throwable $e) {
+            return [$today->copy()->subDays(6), $today->copy()];
+        }
+    }
+
+    private function buildReportData(Request $request): array
+    {
+        [$startDate, $endDate] = $this->resolveDateRange($request);
 
         $staff = User::whereHas('role', fn($q) => $q->whereIn('name', Role::internalNames()))
             ->with('role')
@@ -435,12 +473,12 @@ class DailyMentalCheckController extends Controller
         $staffIds = $staff->pluck('id');
 
         $todayChecks = DailyMentalCheck::whereIn('user_id', $staffIds)
-            ->whereDate('check_date', $today)
+            ->whereDate('check_date', $endDate)
             ->get()
             ->keyBy('user_id');
 
         $todayMicros = MicroBreak::whereIn('user_id', $staffIds)
-            ->whereDate('check_date', $today)
+            ->whereDate('check_date', $endDate)
             ->get()
             ->keyBy('user_id');
 
@@ -475,8 +513,7 @@ class DailyMentalCheckController extends Controller
 
         $dayLabels = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
         $weekSummary = [];
-        for ($i = 6; $i >= 0; $i--) {
-            $date = $today->copy()->subDays($i);
+        for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
             $dateStr = $date->format('Y-m-d');
 
             $dayChecks = DailyMentalCheck::whereIn('user_id', $staffIds)
@@ -501,13 +538,15 @@ class DailyMentalCheckController extends Controller
             ];
         }
 
-        $staffStats = $staff->map(function ($s) use ($weekAgo, $today) {
+        $totalDays = $startDate->diffInDays($endDate) + 1;
+
+        $staffStats = $staff->map(function ($s) use ($startDate, $endDate) {
             $checks = DailyMentalCheck::where('user_id', $s->id)
-                ->whereBetween('check_date', [$weekAgo, $today])
+                ->whereBetween('check_date', [$startDate, $endDate])
                 ->get();
 
             $micros = MicroBreak::where('user_id', $s->id)
-                ->whereBetween('check_date', [$weekAgo, $today])
+                ->whereBetween('check_date', [$startDate, $endDate])
                 ->get();
 
             return [
@@ -524,6 +563,11 @@ class DailyMentalCheckController extends Controller
         });
 
         return [
+            'period' => [
+                'start_date' => $startDate->toDateString(),
+                'end_date'   => $endDate->toDateString(),
+                'days'       => $totalDays,
+            ],
             'today_summary' => [
                 'total_staff'    => $staff->count(),
                 'checked'        => $checkedToday,

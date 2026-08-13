@@ -822,16 +822,50 @@
                 <p class="font-bold text-gray-900 text-sm">Unduh File</p>
             </div>
             <div class="flex gap-2 shrink-0">
-                <a href="{{ route('staf.daily-mental-check.export-csv') }}"
+                <a :href="exportCsvUrl"
                    class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-semibold text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-colors">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     Export CSV
                 </a>
-                <a href="{{ route('staf.daily-mental-check.export-excel') }}"
+                <a :href="exportExcelUrl"
                    class="inline-flex items-center gap-1.5 px-3 py-2 bg-green-600 border border-green-600 rounded-lg text-xs font-semibold text-white hover:bg-green-700 transition-colors">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     Export Excel
                 </a>
+            </div>
+        </div>
+
+        {{-- Filter Periode --}}
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-5">
+            <div class="flex flex-wrap items-center gap-3">
+                <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Periode</p>
+                <div class="flex gap-1 bg-gray-100 rounded-xl p-1">
+                    <button @click="applyPreset('7hari')"
+                        :class="reportPreset === '7hari' ? 'bg-white text-[#1a237e] shadow-sm font-bold' : 'text-gray-600 hover:bg-gray-50'"
+                        class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer">7 Hari</button>
+                    <button @click="applyPreset('1bulan')"
+                        :class="reportPreset === '1bulan' ? 'bg-white text-[#1a237e] shadow-sm font-bold' : 'text-gray-600 hover:bg-gray-50'"
+                        class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer">1 Bulan</button>
+                    <button @click="applyPreset('custom')"
+                        :class="reportPreset === 'custom' ? 'bg-white text-[#1a237e] shadow-sm font-bold' : 'text-gray-600 hover:bg-gray-50'"
+                        class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer">Kustom</button>
+                </div>
+                <template x-if="reportPreset === 'custom'">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="date" x-model="reportStart" :max="todayISO"
+                            class="px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#1a237e]/20 focus:border-[#1a237e]">
+                        <span class="text-xs text-gray-400 font-medium">s/d</span>
+                        <input type="date" x-model="reportEnd" :max="todayISO"
+                            class="px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#1a237e]/20 focus:border-[#1a237e]">
+                        <button @click="applyCustomRange()"
+                            class="px-3 py-1.5 bg-[#1a237e] text-white text-xs font-semibold rounded-lg hover:bg-[#283593] transition-colors cursor-pointer">
+                            Terapkan
+                        </button>
+                    </div>
+                </template>
+            </div>
+            <div class="mt-2.5 text-xs text-gray-500" x-show="reportPeriod.end_date">
+                Menampilkan data <span class="font-semibold text-gray-700" x-text="reportPeriodText"></span>
             </div>
         </div>
 
@@ -843,7 +877,7 @@
             </div>
             <div class="bg-white rounded-2xl shadow-sm p-5 text-center">
                 <p class="text-3xl font-bold text-emerald-600" x-text="reportData.today_summary.checked"></p>
-                <p class="text-xs text-gray-500 mt-1">Sudah Check-in Hari Ini</p>
+                <p class="text-xs text-gray-500 mt-1">Sudah Check-in</p>
             </div>
             <div class="bg-white rounded-2xl shadow-sm p-5 text-center">
                 <p class="text-3xl font-bold text-gray-400" x-text="reportData.today_summary.unchecked"></p>
@@ -858,8 +892,8 @@
         {{-- Tabel Staff Hari Ini --}}
         <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-                <h3 class="font-bold text-gray-900">Kondisi Staff Hari Ini</h3>
-                <span class="text-xs text-gray-400" x-text="todayDate"></span>
+                <h3 class="font-bold text-gray-900">Kondisi Staff</h3>
+                <span class="text-xs text-gray-400" x-text="reportEndDateDisplay"></span>
             </div>
             <div class="overflow-x-auto max-md:overflow-y-auto max-md:max-h-[300px]" x-show="reportLoaded">
                 <table class="w-full text-sm">
@@ -937,7 +971,7 @@
             {{-- Tabel Ringkasan Minggu --}}
             <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-100">
-                    <h3 class="font-bold text-gray-900">Ringkasan 7 Hari</h3>
+                    <h3 class="font-bold text-gray-900">Ringkasan Periode</h3>
                 </div>
                 <div class="overflow-x-auto" x-show="reportLoaded">
                     <table class="w-full text-sm">
@@ -954,7 +988,7 @@
                         <tbody class="divide-y divide-gray-100">
                             <template x-for="(day, i) in reportData.week_summary" :key="i">
                                 <tr class="hover:bg-gray-50 transition-colors">
-                                    <td class="px-3 py-2.5 font-medium text-gray-900" x-text="day.label"></td>
+                                    <td class="px-3 py-2.5 font-medium text-gray-900" x-text="day.label + ' ' + formatShortDate(day.date)"></td>
                                     <td class="px-3 py-2.5 text-center text-gray-700" x-text="day.total_filled + '/' + reportData.today_summary.total_staff"></td>
                                     <td class="px-3 py-2.5 text-center font-semibold" x-text="day.avg_score ?? '—'"></td>
                                     <td class="px-3 py-2.5 text-center text-emerald-600 font-medium" x-text="day.baik"></td>
@@ -970,7 +1004,7 @@
             {{-- Statistik per Staff --}}
             <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-100">
-                    <h3 class="font-bold text-gray-900">Statistik Staff (7 Hari)</h3>
+                    <h3 class="font-bold text-gray-900">Statistik Staff (<span x-text="reportPeriod.days">7</span> Hari)</h3>
                 </div>
                 <div class="overflow-x-auto max-h-[400px] overflow-y-auto" x-show="reportLoaded">
                     <table class="w-full text-sm">
@@ -997,7 +1031,7 @@
                                             <span class="text-gray-900 font-medium text-xs" x-text="s.name"></span>
                                         </div>
                                     </td>
-                                    <td class="px-3 py-2.5 text-center text-gray-700 text-xs" x-text="s.total_days + '/7'"></td>
+                                    <td class="px-3 py-2.5 text-center text-gray-700 text-xs" x-text="s.total_days + '/' + reportPeriod.days"></td>
                                     <td class="px-3 py-2.5 text-center font-semibold text-xs" x-text="s.avg_score ?? '—'"></td>
                                     <td class="px-3 py-2.5 text-center">
                                         <span x-show="s.worst_category" class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold"
@@ -1006,7 +1040,7 @@
                                         </span>
                                         <span x-show="!s.worst_category" class="text-gray-300">—</span>
                                     </td>
-                                    <td class="px-3 py-2.5 text-center text-gray-700 text-xs" x-text="s.micro_days + '/7'"></td>
+                                    <td class="px-3 py-2.5 text-center text-gray-700 text-xs" x-text="s.micro_days + '/' + reportPeriod.days"></td>
                                 </tr>
                             </template>
                         </tbody>
@@ -1228,6 +1262,10 @@ function dailyMentalCheck(config = {}) {
         },
         reportLoaded: false,
         reportError: '',
+        reportPreset: '7hari',
+        reportStart: '',
+        reportEnd: '',
+        reportPeriod: { start_date: '', end_date: '', days: 7 },
 
         form: {
             answers: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
@@ -1469,12 +1507,20 @@ function dailyMentalCheck(config = {}) {
         },
 
         async fetchReport() {
+            this.reportLoaded = false;
+            this.reportError = '';
             try {
                 const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
-                const res = await fetch('/staf/daily-mental-check/report', { headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf } });
+                const params = new URLSearchParams({ filter: this.reportPreset });
+                if (this.reportPreset === 'custom' && this.reportStart && this.reportEnd) {
+                    params.set('start_date', this.reportStart);
+                    params.set('end_date', this.reportEnd);
+                }
+                const res = await fetch('/staf/daily-mental-check/report?' + params.toString(), { headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf } });
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
                 this.reportData = data;
+                this.reportPeriod = data.period || { start_date: '', end_date: '', days: 7 };
                 this.reportLoaded = true;
                 this.reportError = '';
             } catch (e) {
@@ -1482,6 +1528,82 @@ function dailyMentalCheck(config = {}) {
                 this.reportLoaded = false;
                 this.reportError = 'Gagal memuat laporan. Coba refresh halaman.';
             }
+        },
+
+        // Report filter helpers
+        applyPreset(preset) {
+            this.reportPreset = preset;
+            if (preset === 'custom') {
+                if (!this.reportStart || !this.reportEnd) {
+                    const end = new Date();
+                    const start = new Date();
+                    start.setDate(end.getDate() - 6);
+                    this.reportStart = this.toISODate(start);
+                    this.reportEnd = this.toISODate(end);
+                }
+                return;
+            }
+            const end = new Date();
+            const start = new Date();
+            start.setDate(end.getDate() - (preset === '1bulan' ? 29 : 6));
+            this.reportStart = this.toISODate(start);
+            this.reportEnd = this.toISODate(end);
+            this.fetchReport();
+        },
+
+        applyCustomRange() {
+            if (!this.reportStart || !this.reportEnd) return;
+            if (this.reportStart > this.reportEnd) {
+                const tmp = this.reportStart;
+                this.reportStart = this.reportEnd;
+                this.reportEnd = tmp;
+            }
+            this.fetchReport();
+        },
+
+        toISODate(d) {
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        },
+
+        get todayISO() {
+            return this.toISODate(new Date());
+        },
+
+        formatShortDate(iso) {
+            if (!iso) return '';
+            return new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
+        },
+
+        get reportPeriodText() {
+            const p = this.reportPeriod;
+            if (!p.start_date || !p.end_date) return '';
+            const fmt = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+            return fmt(p.start_date) + ' s/d ' + fmt(p.end_date);
+        },
+
+        get reportEndDateDisplay() {
+            if (this.reportPeriod && this.reportPeriod.end_date) {
+                return new Date(this.reportPeriod.end_date + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            }
+            return this.todayDate;
+        },
+
+        get exportCsvUrl() {
+            const params = new URLSearchParams({ filter: this.reportPreset });
+            if (this.reportPreset === 'custom' && this.reportStart && this.reportEnd) {
+                params.set('start_date', this.reportStart);
+                params.set('end_date', this.reportEnd);
+            }
+            return '/staf/daily-mental-check/export/csv?' + params.toString();
+        },
+
+        get exportExcelUrl() {
+            const params = new URLSearchParams({ filter: this.reportPreset });
+            if (this.reportPreset === 'custom' && this.reportStart && this.reportEnd) {
+                params.set('start_date', this.reportStart);
+                params.set('end_date', this.reportEnd);
+            }
+            return '/staf/daily-mental-check/export/excel?' + params.toString();
         },
 
         // Poster Management

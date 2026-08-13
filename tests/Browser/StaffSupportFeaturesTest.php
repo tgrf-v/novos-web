@@ -264,6 +264,26 @@ class StaffSupportFeaturesTest extends DuskTestCase
         });
     }
 
+    public function test_staff_dmc_report_filter(): void
+    {
+        $admin = User::where('email', 'admin@novos.com')->firstOrFail();
+        $start = now()->subDays(3)->format('Y-m-d');
+        $end = now()->format('Y-m-d');
+
+        $this->browse(function (Browser $b) use ($admin, $start, $end) {
+            $b->loginAs($admin);
+
+            $b->visit('/staf/daily-mental-check/report?filter=1bulan');
+            $b->assertSee('"period"');
+            $b->assertSee('"days"');
+            echo "\n[✓] DMC: Endpoint report filter 1bulan bisa diakses\n";
+
+            $b->visit('/staf/daily-mental-check/report?filter=custom&start_date=' . $start . '&end_date=' . $end);
+            $b->assertSee('"period"');
+            echo "\n[✓] DMC: Endpoint report filter custom bisa diakses\n";
+        });
+    }
+
     public function test_staff_dmc_submit_check(): void
     {
         $admin = User::where('email', 'admin@novos.com')->firstOrFail();
