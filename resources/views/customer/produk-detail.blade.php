@@ -27,7 +27,7 @@
     </div>
 
     {{-- Main Product Card --}}
-    <div class="bg-white border border-gray-100 shadow-sm overflow-hidden p-6 md:p-8">
+    <div class="bg-white border border-gray-100 shadow-sm overflow-hidden p-4 md:p-8">
       <div class="grid lg:grid-cols-12 gap-8 lg:gap-12">
 
         {{-- LEFT COLUMN: Photo Swipe Gallery (5 Cols) --}}
@@ -109,7 +109,7 @@
               </span>
             @endif
 
-            <h1 class="text-2xl md:text-3xl font-extrabold text-[#1a237e] leading-tight">{{ $product->name }}</h1>
+            <h1 class="text-xl md:text-3xl font-extrabold text-[#1a237e] leading-tight">{{ $product->name }}</h1>
             
             {{-- Display rating (no-click, read-only from database calculate) and share/wishlist (emoji only, no boxes) --}}
             <div class="flex flex-wrap items-center justify-between gap-4 mt-3 py-1">
@@ -195,7 +195,7 @@
           {{-- Pricing --}}
           <div class="py-1">
             @if($product->price)
-              <p class="text-3xl font-extrabold text-[#1a237e]">
+              <p class="text-2xl md:text-3xl font-extrabold text-[#1a237e]">
                 Rp {{ number_format($product->price, 0, ',', '.') }}<span class="text-sm font-medium text-gray-400"> / pcs</span>
               </p>
             @else
@@ -285,17 +285,17 @@
           {{-- Quantity --}}
           <div>
             <span class="text-xs font-bold text-[#1a237e] uppercase tracking-wider block mb-2">Jumlah Pesanan</span>
-            <div class="flex items-center gap-3">
-              <div class="flex items-center border border-gray-300 bg-white">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div class="flex items-center border border-gray-300 bg-white shrink-0">
                 <button type="button" @click="qty = Math.max(minQty, qty - 1)"
                   class="w-10 h-10 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-colors font-bold text-lg">−</button>
                 <span x-text="qty" class="w-12 text-center font-bold text-gray-900 text-sm"></span>
                 <button type="button" @click="qty++"
                   class="w-10 h-10 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-colors font-bold text-lg">+</button>
               </div>
-              <span class="text-xs text-gray-400 font-medium">Min. {{ $minQty }} pcs</span>
+              <span class="text-xs text-gray-400 font-medium shrink-0">Min. {{ $minQty }} pcs</span>
               @if($product->price)
-                <span class="ml-auto text-sm font-bold text-[#1a237e]" x-text="'Subtotal: Rp ' + (qty * ({{ (int)$product->price }} + (sizePriceModifiers[selectedSize] || 0))).toLocaleString('id-ID')"></span>
+                <span class="text-sm font-bold text-[#1a237e] ml-auto" x-text="'Subtotal: Rp ' + (qty * ({{ (int)$product->price }} + (sizePriceModifiers[selectedSize] || 0))).toLocaleString('id-ID')"></span>
               @endif
             </div>
           </div>
@@ -306,7 +306,7 @@
             {{-- Tambah Keranjang: Square border, gray outline, no blue transition --}}
             <button type="button" @click="addToCart()"
               :disabled="cartLoading"
-              class="flex-1 h-12 rounded-none border border-gray-300 bg-white text-gray-700 hover:border-gray-500 hover:bg-gray-50 font-bold transition-all duration-150 flex items-center justify-center gap-2">
+              class="flex-1 h-14 rounded-none border border-gray-300 bg-white text-gray-700 hover:border-gray-500 hover:bg-gray-50 font-bold transition-all duration-150 flex items-center justify-center gap-2">
               <svg x-show="!cartLoading" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
               <svg x-show="cartLoading" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
               <span x-text="cartLoading ? 'Menambahkan...' : 'Masukkan Keranjang'"></span>
@@ -314,7 +314,7 @@
 
             {{-- Beli Sekarang: Square border, solid navy background --}}
             <button type="button" @click="buyNow()"
-              class="flex-1 h-12 rounded-none bg-[#1a237e] hover:bg-[#283593] text-white font-bold transition-all duration-150 flex items-center justify-center gap-2">
+              class="flex-1 h-14 rounded-none bg-[#1a237e] hover:bg-[#283593] text-white font-bold transition-all duration-150 flex items-center justify-center gap-2">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
               Beli Sekarang
             </button>
