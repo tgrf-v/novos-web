@@ -9,7 +9,7 @@
 @section('internal-content')
 <div x-data="dailyMentalCheck({ role: '{{ auth()->user()->role->name }}', posterUrl: '{{ $posterUrl }}', reminderTimes: {{ json_encode($reminderTimes) }} })">
     {{-- Tab Navigation (Desktop & Mobile) --}}
-    <div class="hidden md:flex max-w-2xl gap-1 bg-white rounded-2xl p-1.5 shadow-sm border border-gray-200 mb-8">
+    <div class="hidden md:flex max-w-4xl gap-1 bg-white rounded-2xl p-1.5 shadow-sm border border-gray-200 mb-8">
         <template x-for="(tab, i) in tabs" :key="i">
             <button @click="activeTab = i; location.hash = 'dmc=' + i"
                 :class="activeTab === i ? 'bg-[#1a237e] text-white shadow-sm' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'"
@@ -1051,13 +1051,13 @@
     </div>
 
     {{-- ========== TAB: BUKU PANDUAN (Flipbook) ========== --}}
-    <div x-show="activeTab === tabs.findIndex(t => t.label === 'Buku Panduan')" x-cloak x-transition:enter.duration.300
+    <div x-show="activeTab === tabs.findIndex(t => t.label === 'Modul Digital')" x-cloak x-transition:enter.duration.300
          x-data="{ expanded: false }">
 
         {{-- Header --}}
         <div class="flex items-center justify-between mb-5">
             <div>
-                <h2 class="text-lg font-bold text-gray-900">Buku Panduan Kesehatan Mental</h2>
+                <h2 class="text-lg font-bold text-gray-900">Modul Digital Kesehatan Mental</h2>
                 <p class="text-xs text-gray-500 mt-0.5">Panduan SMART-WORK Micro-Break untuk karyawan Novos</p>
             </div>
             <div class="flex items-center gap-2">
@@ -1081,7 +1081,7 @@
         </div>
 
         {{-- Flipbook Container — HANYA render iframe saat tab ini aktif (x-if) --}}
-        <template x-if="activeTab === tabs.findIndex(t => t.label === 'Buku Panduan')">
+        <template x-if="activeTab === tabs.findIndex(t => t.label === 'Modul Digital')">
             {{-- Wrapper centering: mini saat normal, full saat expanded --}}
             <div :class="expanded ? 'max-w-full' : 'max-w-4xl mx-auto'" x-data="{
                 currentPage: 1,
@@ -1430,7 +1430,7 @@ function dailyMentalCheck(config = {}) {
             { label: 'Isi Daily Check', icon: '&#9998;' },
             { label: 'Micro-Break', icon: '&#9776;' },
             ...(['Super Admin', 'Manager'].includes(config.role) ? [{ label: 'Laporan', icon: '&#9733;' }] : []),
-            { label: 'Buku Panduan', icon: '&#128218;' },
+            { label: 'Modul Digital', icon: '&#128218;' },
         ],
 
         async init() {

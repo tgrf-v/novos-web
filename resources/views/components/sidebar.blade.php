@@ -254,14 +254,14 @@ $produksiRoute = route('staf.produksi');
                         :class="isDmcActive(4) ? 'bg-[#1a237e]/10 text-[#1a237e] font-medium' : 'text-gray-600 hover:bg-gray-50'"
                         class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
                     <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i>
-                    Buku Panduan
+                    Modul Digital
                 </button>
                 @else
                 <button @click.stop="setDmcTab(3)"
                         :class="isDmcActive(3) ? 'bg-[#1a237e]/10 text-[#1a237e] font-medium' : 'text-gray-600 hover:bg-gray-50'"
                         class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
                     <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i>
-                    Buku Panduan
+                    Modul Digital
                 </button>
                 @endif
                 @else
@@ -289,13 +289,13 @@ $produksiRoute = route('staf.produksi');
                 <a href="{{ $dmcRoute }}#dmc=4"
                    class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
                     <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i>
-                    Buku Panduan
+                    Modul Digital
                 </a>
                 @else
                 <a href="{{ $dmcRoute }}#dmc=3"
                    class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
                     <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i>
-                    Buku Panduan
+                    Modul Digital
                 </a>
                 @endif
                 @endif
