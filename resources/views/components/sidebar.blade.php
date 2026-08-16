@@ -28,7 +28,7 @@ $produksiRoute = route('staf.produksi');
             return this.dmcHash === '#dmc=' + index;
         },
         isAnyDmcActive() {
-            return this.dmcOpen || (this.isOnDmc && [0, 1, 2, 3].some(i => this.isDmcActive(i)));
+            return this.dmcOpen || (this.isOnDmc && [0, 1, 2, 3, 4].some(i => this.isDmcActive(i)));
         },
         isOnProduksi: {{ $isOnProduksi ? 'true' : 'false' }},
         produksiOpen: location.hash.startsWith('#produksi='),
@@ -238,6 +238,19 @@ $produksiRoute = route('staf.produksi');
                         class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
                     Laporan
                 </button>
+                <button @click.stop="setDmcTab(4)"
+                        :class="isDmcActive(4) ? 'bg-[#1a237e]/10 text-[#1a237e] font-medium' : 'text-gray-600 hover:bg-gray-50'"
+                        class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i>
+                    Buku Panduan
+                </button>
+                @else
+                <button @click.stop="setDmcTab(3)"
+                        :class="isDmcActive(3) ? 'bg-[#1a237e]/10 text-[#1a237e] font-medium' : 'text-gray-600 hover:bg-gray-50'"
+                        class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i>
+                    Buku Panduan
+                </button>
                 @endif
                 @else
                 <a href="{{ $dmcRoute }}#dmc=0"
@@ -256,6 +269,17 @@ $produksiRoute = route('staf.produksi');
                 <a href="{{ $dmcRoute }}#dmc=3"
                    class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
                     Laporan
+                </a>
+                <a href="{{ $dmcRoute }}#dmc=4"
+                   class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i>
+                    Buku Panduan
+                </a>
+                @else
+                <a href="{{ $dmcRoute }}#dmc=3"
+                   class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i>
+                    Buku Panduan
                 </a>
                 @endif
                 @endif
