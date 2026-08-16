@@ -666,6 +666,16 @@
             <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Pengaturan
         </button>
 
+        {{-- Poster SOP --}}
+        <div class="bg-white border border-gray-200 rounded-2xl p-2 md:p-3 shadow-sm overflow-hidden flex justify-center items-center">
+            <img src="{{ asset('images/SOP NOVOS.jpeg') }}" 
+                 alt="SOP NOVOS" 
+                 class="w-full h-auto max-w-full rounded-xl object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                 style="max-height: 80vh;"
+                 loading="lazy"
+                 @click="window.openPhotoSwipe && window.openPhotoSwipe([{ src: '{{ asset('images/SOP NOVOS.jpeg') }}', width: $event.target.naturalWidth || 1200, height: $event.target.naturalHeight || 1200 }], 0)">
+        </div>
+
         {{-- Header --}}
         <div class="glass-card rounded-2xl p-7 panduan-header-bg">
             <div class="flex items-center gap-4">
