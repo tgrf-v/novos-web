@@ -12,13 +12,17 @@
     <link rel="icon" href="{{ asset('images/favicon.png') }}" type="image/png">
 
     {{-- Open Graph --}}
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="@yield('og_type', 'website')">
     <meta property="og:site_name" content="Novos">
     <meta property="og:title" content="@yield('title', 'Novos — Custom Sports Jersey')">
     <meta property="og:description" content="@yield('meta_description', 'Novos — Jersey custom premium, desain bebas, kualitas jahitan terbaik. Pesan jersey custom untuk tim, komunitas, dan acara kamu.')">
     <meta property="og:url" content="@yield('canonical', url()->current())">
     <meta property="og:image" content="@yield('og_image', asset('images/hero-bg.png'))">
+    <meta property="og:image:width" content="@yield('og_image_width', '1200')">
+    <meta property="og:image:height" content="@yield('og_image_height', '630')">
+    <meta property="og:image:type" content="image/jpeg">
     <meta property="og:locale" content="id_ID">
+    @stack('og_tags')
 
     {{-- Twitter Card --}}
     <meta name="twitter:card" content="summary_large_image">
