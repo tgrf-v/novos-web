@@ -1049,6 +1049,128 @@
             </div>
         </div>
     </div>
+
+    {{-- ========== TAB: BUKU PANDUAN (Flipbook) ========== --}}
+    <div x-show="activeTab === tabs.findIndex(t => t.label === 'Buku Panduan')" x-cloak x-transition:enter.duration.300
+         x-data="{ expanded: false }">
+
+        {{-- Header --}}
+        <div class="flex items-center justify-between mb-5">
+            <div>
+                <h2 class="text-lg font-bold text-gray-900">Buku Panduan Kesehatan Mental</h2>
+                <p class="text-xs text-gray-500 mt-0.5">Panduan SMART-WORK Micro-Break untuk karyawan Novos</p>
+            </div>
+            <div class="flex items-center gap-2">
+                {{-- Toggle ukuran (desktop only) --}}
+                <button @click="expanded = !expanded"
+                    class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-colors shadow-sm">
+                    <template x-if="!expanded">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+                    </template>
+                    <template x-if="expanded">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>
+                    </template>
+                    <span x-text="expanded ? 'Perkecil' : 'Perbesar'"></span>
+                </button>
+                <a href="https://heyzine.com/flip-book/698372491b.html" target="_blank" rel="noopener noreferrer"
+                   class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-colors shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                    Buka di Tab Baru
+                </a>
+            </div>
+        </div>
+
+        {{-- Flipbook Container — HANYA render iframe saat tab ini aktif (x-if) --}}
+        <template x-if="activeTab === tabs.findIndex(t => t.label === 'Buku Panduan')">
+            {{-- Wrapper centering: mini saat normal, full saat expanded --}}
+            <div :class="expanded ? 'max-w-full' : 'max-w-4xl mx-auto'" x-data="{
+                currentPage: 1,
+                baseUrl: 'https://heyzine.com/flip-book/698372491b.html',
+
+                nextPage() {
+                    if (this.currentPage === 1) {
+                        this.currentPage = 2;
+                    } else {
+                        this.currentPage += 2;
+                    }
+                    this.applyPage();
+                },
+
+                prevPage() {
+                    if (this.currentPage <= 2) {
+                        this.currentPage = 1;
+                    } else {
+                        this.currentPage -= 2;
+                    }
+                    this.applyPage();
+                },
+
+                applyPage() {
+                    const iframe = $refs.flipIframe;
+                    if (!iframe) return;
+
+                    // 1. Kirim postMessage event ke Heyzine engine
+                    try {
+                        if (iframe.contentWindow) {
+                            iframe.contentWindow.postMessage({ action: 'page', page: this.currentPage }, '*');
+                            iframe.contentWindow.postMessage({ type: 'heyzine', action: 'page', page: this.currentPage }, '*');
+                            iframe.contentWindow.postMessage('nextPage', '*');
+                        }
+                    } catch(e) {}
+
+                    // 2. Trigger hash navigation pada iframe URL
+                    iframe.src = this.baseUrl + '#page/' + this.currentPage;
+                }
+            }">
+
+                {{-- Book frame: shadow & rounded container dengan tombol navigasi melayang kiri & kanan --}}
+                <div x-ref="flipContainer" class="relative rounded-2xl bg-white overflow-hidden group"
+                     style="box-shadow: 0 8px 32px rgba(0,0,0,0.14), 0 2px 8px rgba(0,0,0,0.06);">
+
+                    {{-- Tombol Navigasi Kiri (Membuka lembaran ke kiri / Halaman Sebelumnya) --}}
+                    <button @click="prevPage()" type="button" title="Membuka lembar ke kiri (Sebelumnya)"
+                        class="absolute left-4 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/90 hover:bg-[#1a237e] text-gray-800 hover:text-white shadow-lg border border-gray-200 flex items-center justify-center transition-all cursor-pointer hover:scale-110 active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+
+                    {{-- Tombol Navigasi Kanan (Membuka lembaran ke kanan / Halaman Selanjutnya) --}}
+                    <button @click="nextPage()" type="button" title="Membuka lembar ke kanan (Selanjutnya)"
+                        class="absolute right-4 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-white/90 hover:bg-[#1a237e] text-gray-800 hover:text-white shadow-lg border border-gray-200 flex items-center justify-center transition-all cursor-pointer hover:scale-110 active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
+
+                    {{-- iframe wrapper --}}
+                    <div class="relative w-full overflow-hidden"
+                         :style="expanded ? 'aspect-ratio: 16/9;' : 'aspect-ratio: 16/10; min-height: 400px;'">
+                        <iframe
+                            x-ref="flipIframe"
+                            src="https://heyzine.com/flip-book/698372491b.html"
+                            width="100%"
+                            height="100%"
+                            frameborder="0"
+                            scrolling="no"
+                            allow="fullscreen; autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; pointer-lock"
+                            allowfullscreen
+                            style="position:absolute; inset:0; width:100%; height:100%; border:none; border-radius:1rem; touch-action:auto; pointer-events:all; isolation:isolate;"
+                        ></iframe>
+                    </div>
+                </div>
+
+                {{-- Tip Panduan Ringkas --}}
+                <div class="mt-3 flex flex-col sm:flex-row items-center gap-2">
+                    <div class="hidden sm:flex items-center gap-2 px-3 py-2 bg-blue-50 border border-blue-100 rounded-xl text-xs text-blue-700 flex-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        <span><strong>Petunjuk:</strong> Klik tombol panah melayang di kiri/kanan buku untuk membalik lembaran.</span>
+                    </div>
+                    <div class="flex sm:hidden items-center gap-2 px-3 py-2 bg-blue-50 border border-blue-100 rounded-xl text-xs text-blue-700 w-full">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v10"/><path d="M10 10.5a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2V16a6 6 0 0 0 6 6h2a6 6 0 0 0 5.89-5L20 12"/></svg>
+                        <span><strong>Mobile:</strong> Ketuk panah melayang atau usap layar untuk membalik lembaran.</span>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+
     <template x-teleport="body">
     {{-- ========== MODAL: KELOLA POSTER (Super Admin only) ========== --}}
     <div x-show="managePosterOpen && userRole === 'Super Admin'" x-cloak
@@ -1308,6 +1430,7 @@ function dailyMentalCheck(config = {}) {
             { label: 'Isi Daily Check', icon: '&#9998;' },
             { label: 'Micro-Break', icon: '&#9776;' },
             ...(['Super Admin', 'Manager'].includes(config.role) ? [{ label: 'Laporan', icon: '&#9733;' }] : []),
+            { label: 'Buku Panduan', icon: '&#128218;' },
         ],
 
         async init() {

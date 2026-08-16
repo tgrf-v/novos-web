@@ -28,7 +28,7 @@ $produksiRoute = route('staf.produksi');
             return this.dmcHash === '#dmc=' + index;
         },
         isAnyDmcActive() {
-            return this.dmcOpen || (this.isOnDmc && [0, 1, 2, 3].some(i => this.isDmcActive(i)));
+            return this.dmcOpen || (this.isOnDmc && [0, 1, 2, 3, 4].some(i => this.isDmcActive(i)));
         },
         isOnProduksi: {{ $isOnProduksi ? 'true' : 'false' }},
         produksiOpen: location.hash.startsWith('#produksi='),
@@ -154,39 +154,47 @@ $produksiRoute = route('staf.produksi');
                 @if(request()->routeIs('staf.produksi'))
                 <button @click.stop="setProduksiTab('printing')"
                         :class="isProduksiActive('printing') ? 'bg-[#1a237e]/10 text-[#1a237e] font-medium' : 'text-gray-600 hover:bg-gray-50'"
-                        class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                        class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                    <i data-lucide="printer" class="w-3.5 h-3.5 shrink-0"></i>
                     Printing
                 </button>
                 <button @click.stop="setProduksiTab('press')"
                         :class="isProduksiActive('press') ? 'bg-[#1a237e]/10 text-[#1a237e] font-medium' : 'text-gray-600 hover:bg-gray-50'"
-                        class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                        class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                    <i data-lucide="flame" class="w-3.5 h-3.5 shrink-0"></i>
                     Press (Heat Press)
                 </button>
                 <button @click.stop="setProduksiTab('jahit')"
                         :class="isProduksiActive('jahit') ? 'bg-[#1a237e]/10 text-[#1a237e] font-medium' : 'text-gray-600 hover:bg-gray-50'"
-                        class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                        class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                    <i data-lucide="scissors" class="w-3.5 h-3.5 shrink-0"></i>
                     Jahit (Sewing)
                 </button>
                 <button @click.stop="setProduksiTab('qc')"
                         :class="isProduksiActive('qc') ? 'bg-[#1a237e]/10 text-[#1a237e] font-medium' : 'text-gray-600 hover:bg-gray-50'"
-                        class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                        class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0"></i>
                     Quality Control (QC)
                 </button>
                 @else
                 <a href="{{ $produksiRoute }}#produksi=printing"
-                   class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                   class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                    <i data-lucide="printer" class="w-3.5 h-3.5 shrink-0"></i>
                     Printing
                 </a>
                 <a href="{{ $produksiRoute }}#produksi=press"
-                   class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                   class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                    <i data-lucide="flame" class="w-3.5 h-3.5 shrink-0"></i>
                     Press (Heat Press)
                 </a>
                 <a href="{{ $produksiRoute }}#produksi=jahit"
-                   class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                   class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                    <i data-lucide="scissors" class="w-3.5 h-3.5 shrink-0"></i>
                     Jahit (Sewing)
                 </a>
                 <a href="{{ $produksiRoute }}#produksi=qc"
-                   class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                   class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0"></i>
                     Quality Control (QC)
                 </a>
                 @endif
@@ -219,43 +227,75 @@ $produksiRoute = route('staf.produksi');
                 @if(request()->routeIs('staf.daily-mental-check'))
                 <button @click.stop="setDmcTab(0)"
                         :class="isDmcActive(0) ? 'bg-[#1a237e]/10 text-[#1a237e] font-medium' : 'text-gray-600 hover:bg-gray-50'"
-                        class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                        class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 shrink-0"></i>
                     Dashboard
                 </button>
                 <button @click.stop="setDmcTab(1)"
                         :class="isDmcActive(1) ? 'bg-[#1a237e]/10 text-[#1a237e] font-medium' : 'text-gray-600 hover:bg-gray-50'"
-                        class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                        class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                    <i data-lucide="pencil-line" class="w-3.5 h-3.5 shrink-0"></i>
                     Isi Daily Check
                 </button>
                 <button @click.stop="setDmcTab(2)"
                         :class="isDmcActive(2) ? 'bg-[#1a237e]/10 text-[#1a237e] font-medium' : 'text-gray-600 hover:bg-gray-50'"
-                        class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                        class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                    <i data-lucide="coffee" class="w-3.5 h-3.5 shrink-0"></i>
                     Micro-Break
                 </button>
                 @if(in_array(auth()->user()->role->name, ['Super Admin', 'Manager']))
                 <button @click.stop="setDmcTab(3)"
                         :class="isDmcActive(3) ? 'bg-[#1a237e]/10 text-[#1a237e] font-medium' : 'text-gray-600 hover:bg-gray-50'"
-                        class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                        class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                    <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 shrink-0"></i>
                     Laporan
+                </button>
+                <button @click.stop="setDmcTab(4)"
+                        :class="isDmcActive(4) ? 'bg-[#1a237e]/10 text-[#1a237e] font-medium' : 'text-gray-600 hover:bg-gray-50'"
+                        class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i>
+                    Buku Panduan
+                </button>
+                @else
+                <button @click.stop="setDmcTab(3)"
+                        :class="isDmcActive(3) ? 'bg-[#1a237e]/10 text-[#1a237e] font-medium' : 'text-gray-600 hover:bg-gray-50'"
+                        class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm transition-colors">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i>
+                    Buku Panduan
                 </button>
                 @endif
                 @else
                 <a href="{{ $dmcRoute }}#dmc=0"
-                   class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                   class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 shrink-0"></i>
                     Dashboard
                 </a>
                 <a href="{{ $dmcRoute }}#dmc=1"
-                   class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                   class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                    <i data-lucide="pencil-line" class="w-3.5 h-3.5 shrink-0"></i>
                     Isi Daily Check
                 </a>
                 <a href="{{ $dmcRoute }}#dmc=2"
-                   class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                   class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                    <i data-lucide="coffee" class="w-3.5 h-3.5 shrink-0"></i>
                     Micro-Break
                 </a>
                 @if(in_array(auth()->user()->role->name, ['Super Admin', 'Manager']))
                 <a href="{{ $dmcRoute }}#dmc=3"
-                   class="flex items-center w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                   class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                    <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 shrink-0"></i>
                     Laporan
+                </a>
+                <a href="{{ $dmcRoute }}#dmc=4"
+                   class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i>
+                    Buku Panduan
+                </a>
+                @else
+                <a href="{{ $dmcRoute }}#dmc=3"
+                   class="flex items-center gap-2 w-full pl-11 pr-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i>
+                    Buku Panduan
                 </a>
                 @endif
                 @endif
@@ -342,7 +382,7 @@ window.navigateAjax = function (url, isPopState) {
             if (pond) pond.destroy();
         });
     }
-    main.innerHTML = '<div class="flex items-center justify-center py-20"><div class="flex flex-col items-center gap-3"><div class="w-8 h-8 border-2 border-[#1a237e] border-t-transparent rounded-full animate-spin"></div><p class="text-sm text-gray-500">Memuat...</p></div></div>';
+    main.innerHTML = '<div class="flex flex-col items-center justify-center min-h-[calc(100vh-10rem)] w-full"><div class="flex flex-col items-center gap-3"><div class="w-8 h-8 border-2 border-[#1a237e] border-t-transparent rounded-full animate-spin"></div><p class="text-sm text-gray-500">Memuat...</p></div></div>';
 
     fetch(url, {
         headers: {

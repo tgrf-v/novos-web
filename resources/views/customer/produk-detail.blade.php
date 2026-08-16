@@ -2,7 +2,15 @@
 @php use Illuminate\Support\Str; @endphp
 @section('title', $product->name . ' — Jersey Custom Premium | Novos')
 @section('meta_description', $product->name . ' — Jersey custom premium dari Novos. Bahan berkualitas, desain bisa disesuaikan. Harga mulai Rp ' . number_format($product->price ?? 0, 0, ',', '.') . '. Pesan sekarang!')
+@section('og_type', 'product')
 @section('og_image', $imageUrl ?? asset('images/hero-bg.png'))
+@section('canonical', route('katalog.show', $product))
+
+@push('og_tags')
+<meta property="og:image:alt" content="{{ $product->name }} — Novos Custom Jersey">
+<meta property="product:price:amount" content="{{ $product->price ?? 0 }}">
+<meta property="product:price:currency" content="IDR">
+@endpush
 
 @section('content')
 <div x-data="produkDetail()" class="min-h-screen bg-gray-50/50 py-8">
@@ -27,7 +35,7 @@
     </div>
 
     {{-- Main Product Card --}}
-    <div class="bg-white border border-gray-100 shadow-sm overflow-hidden p-6 md:p-8">
+    <div class="bg-white border border-gray-100 shadow-sm overflow-hidden p-4 md:p-8">
       <div class="grid lg:grid-cols-12 gap-8 lg:gap-12">
 
         {{-- LEFT COLUMN: Photo Swipe Gallery (5 Cols) --}}
@@ -109,7 +117,7 @@
               </span>
             @endif
 
-            <h1 class="text-2xl md:text-3xl font-extrabold text-[#1a237e] leading-tight">{{ $product->name }}</h1>
+            <h1 class="text-xl md:text-3xl font-extrabold text-[#1a237e] leading-tight">{{ $product->name }}</h1>
             
             {{-- Display rating (no-click, read-only from database calculate) and share/wishlist (emoji only, no boxes) --}}
             <div class="flex flex-wrap items-center justify-between gap-4 mt-3 py-1">
@@ -195,7 +203,7 @@
           {{-- Pricing --}}
           <div class="py-1">
             @if($product->price)
-              <p class="text-3xl font-extrabold text-[#1a237e]">
+              <p class="text-2xl md:text-3xl font-extrabold text-[#1a237e]">
                 Rp {{ number_format($product->price, 0, ',', '.') }}<span class="text-sm font-medium text-gray-400"> / pcs</span>
               </p>
             @else
@@ -285,17 +293,17 @@
           {{-- Quantity --}}
           <div>
             <span class="text-xs font-bold text-[#1a237e] uppercase tracking-wider block mb-2">Jumlah Pesanan</span>
-            <div class="flex items-center gap-3">
-              <div class="flex items-center border border-gray-300 bg-white">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div class="flex items-center border border-gray-300 bg-white shrink-0">
                 <button type="button" @click="qty = Math.max(minQty, qty - 1)"
                   class="w-10 h-10 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-colors font-bold text-lg">−</button>
                 <span x-text="qty" class="w-12 text-center font-bold text-gray-900 text-sm"></span>
                 <button type="button" @click="qty++"
                   class="w-10 h-10 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-colors font-bold text-lg">+</button>
               </div>
-              <span class="text-xs text-gray-400 font-medium">Min. {{ $minQty }} pcs</span>
+              <span class="text-xs text-gray-400 font-medium shrink-0">Min. {{ $minQty }} pcs</span>
               @if($product->price)
-                <span class="ml-auto text-sm font-bold text-[#1a237e]" x-text="'Subtotal: Rp ' + (qty * ({{ (int)$product->price }} + (sizePriceModifiers[selectedSize] || 0))).toLocaleString('id-ID')"></span>
+                <span class="text-sm font-bold text-[#1a237e] ml-auto" x-text="'Subtotal: Rp ' + (qty * ({{ (int)$product->price }} + (sizePriceModifiers[selectedSize] || 0))).toLocaleString('id-ID')"></span>
               @endif
             </div>
           </div>
@@ -306,7 +314,7 @@
             {{-- Tambah Keranjang: Square border, gray outline, no blue transition --}}
             <button type="button" @click="addToCart()"
               :disabled="cartLoading"
-              class="flex-1 h-12 rounded-none border border-gray-300 bg-white text-gray-700 hover:border-gray-500 hover:bg-gray-50 font-bold transition-all duration-150 flex items-center justify-center gap-2">
+              class="flex-1 h-14 rounded-none border border-gray-300 bg-white text-gray-700 hover:border-gray-500 hover:bg-gray-50 font-bold transition-all duration-150 flex items-center justify-center gap-2">
               <svg x-show="!cartLoading" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
               <svg x-show="cartLoading" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
               <span x-text="cartLoading ? 'Menambahkan...' : 'Masukkan Keranjang'"></span>
@@ -314,7 +322,7 @@
 
             {{-- Beli Sekarang: Square border, solid navy background --}}
             <button type="button" @click="buyNow()"
-              class="flex-1 h-12 rounded-none bg-[#1a237e] hover:bg-[#283593] text-white font-bold transition-all duration-150 flex items-center justify-center gap-2">
+              class="flex-1 h-14 rounded-none bg-[#1a237e] hover:bg-[#283593] text-white font-bold transition-all duration-150 flex items-center justify-center gap-2">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
               Beli Sekarang
             </button>
@@ -468,6 +476,103 @@
 
 {{-- PhotoSwipe digunakan via openPhotoSwipe() di window --}}
 
+{{-- Share Modal --}}
+<template x-teleport="body">
+  <div x-show="showShareModal" x-cloak
+    class="fixed inset-0 z-[9999] bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+    @click="showShareModal = false"
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity-0"
+    x-transition:enter-end="opacity-100"
+    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave-start="opacity-100"
+    x-transition:leave-end="opacity-0">
+
+    <div @click.stop
+      class="bg-white w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden"
+      x-transition:enter="transition ease-out duration-300"
+      x-transition:enter-start="opacity-0 translate-y-full sm:translate-y-4 sm:scale-95"
+      x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+      x-transition:leave="transition ease-in duration-200"
+      x-transition:leave-start="opacity-100 translate-y-0"
+      x-transition:leave-end="opacity-0 translate-y-full">
+
+      {{-- Handle bar (mobile) --}}
+      <div class="flex justify-center pt-3 pb-1 sm:hidden">
+        <div class="w-10 h-1 bg-gray-300 rounded-full"></div>
+      </div>
+
+      {{-- Header --}}
+      <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+        <h3 class="text-base font-bold text-gray-900">Bagikan Produk</h3>
+        <button @click="showShareModal = false" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      {{-- Share Options --}}
+      <div class="p-4 space-y-2">
+        @php $shareUrl = urlencode(request()->url()); $shareTitle = urlencode($product->name); @endphp
+
+        {{-- WhatsApp --}}
+        <a href="https://wa.me/?text={{ $shareTitle }}%20{{ $shareUrl }}" target="_blank" rel="noopener"
+          @click="showShareModal = false"
+          class="flex items-center gap-4 px-4 py-3 rounded-xl hover:bg-gray-50 transition-colors w-full">
+          <div class="w-10 h-10 rounded-full bg-[#25D366] flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12.004 2.003C6.478 2.003 2 6.484 2 12.01c0 1.777.463 3.448 1.27 4.905L2 22.006l5.234-1.245A9.956 9.956 0 0012.004 22c5.526 0 10.003-4.481 10.003-10.006 0-5.52-4.477-9.991-10.003-9.991zm0 18.194a8.173 8.173 0 01-4.17-1.142l-.3-.178-3.105.739.783-3.026-.195-.31A8.174 8.174 0 013.83 12.01c0-4.511 3.668-8.182 8.174-8.182 4.507 0 8.175 3.671 8.175 8.182 0 4.51-3.668 8.187-8.175 8.187z"/></svg>
+          </div>
+          <span class="text-sm font-semibold text-gray-700">WhatsApp</span>
+        </a>
+
+        {{-- Facebook --}}
+        <a href="https://www.facebook.com/sharer/sharer.php?u={{ $shareUrl }}" target="_blank" rel="noopener"
+          @click="showShareModal = false"
+          class="flex items-center gap-4 px-4 py-3 rounded-xl hover:bg-gray-50 transition-colors w-full">
+          <div class="w-10 h-10 rounded-full bg-[#1877F2] flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073C24 5.406 18.627 0 12 0S0 5.406 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/></svg>
+          </div>
+          <span class="text-sm font-semibold text-gray-700">Facebook</span>
+        </a>
+
+        {{-- Telegram --}}
+        <a href="https://t.me/share/url?url={{ $shareUrl }}&text={{ $shareTitle }}" target="_blank" rel="noopener"
+          @click="showShareModal = false"
+          class="flex items-center gap-4 px-4 py-3 rounded-xl hover:bg-gray-50 transition-colors w-full">
+          <div class="w-10 h-10 rounded-full bg-[#2AABEE] flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+          </div>
+          <span class="text-sm font-semibold text-gray-700">Telegram</span>
+        </a>
+
+        {{-- X (Twitter) --}}
+        <a href="https://twitter.com/intent/tweet?url={{ $shareUrl }}&text={{ $shareTitle }}" target="_blank" rel="noopener"
+          @click="showShareModal = false"
+          class="flex items-center gap-4 px-4 py-3 rounded-xl hover:bg-gray-50 transition-colors w-full">
+          <div class="w-10 h-10 rounded-full bg-black flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.736l7.737-8.813L1.254 2.25H8.08l4.259 5.631L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77z"/></svg>
+          </div>
+          <span class="text-sm font-semibold text-gray-700">X (Twitter)</span>
+        </a>
+
+        {{-- Divider --}}
+        <div class="border-t border-gray-100 my-1"></div>
+
+        {{-- Copy Link --}}
+        <button @click="copyShareLink()"
+          class="flex items-center gap-4 px-4 py-3 rounded-xl hover:bg-gray-50 transition-colors w-full">
+          <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+          </div>
+          <span class="text-sm font-semibold text-gray-700">Salin Tautan</span>
+        </button>
+      </div>
+
+      <div class="pb-5"></div>
+    </div>
+  </div>
+</template>
+
+
 {{-- Referensi Produk Modal --}}
 <template x-teleport="body">
   <div x-show="showReferensiProduk" x-cloak
@@ -542,6 +647,7 @@ function produkDetail() {
         isLoggedIn: {{ auth()->check() ? 'true' : 'false' }},
         showReviewsModal: false,
         showReferensiProduk: false,
+        showShareModal: false,
         
         // Custom name and back number
 
@@ -611,23 +717,65 @@ function produkDetail() {
             return !!this.selectedSize;
         },
 
-        // Share product link
-        shareProduct() {
+        // Share product link — Web Share API with modal fallback
+        async shareProduct() {
+            const url = window.location.href;
+            const title = '{{ addslashes($product->name) }}';
+            const text = 'Lihat produk ini di Novos: ' + title;
+
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title, text, url });
+                } catch (e) {
+                    // User cancelled, do nothing
+                }
+            } else {
+                this.showShareModal = true;
+            }
+        },
+
+        copyShareLink() {
+            const url = window.location.href;
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(url)
+                    .then(() => {
+                        this.showToastSuccess();
+                    })
+                    .catch(() => {
+                        this.fallbackCopyText(url);
+                    });
+            } else {
+                this.fallbackCopyText(url);
+            }
+            this.showShareModal = false;
+        },
+
+        fallbackCopyText(text) {
             const el = document.createElement('textarea');
-            el.value = window.location.href;
+            el.value = text;
+            el.setAttribute('readonly', '');
+            el.style.position = 'absolute';
+            el.style.left = '-9999px';
             document.body.appendChild(el);
             el.select();
-            document.execCommand('copy');
+            try {
+                document.execCommand('copy');
+                this.showToastSuccess();
+            } catch (err) {
+                // failed to copy
+            }
             document.body.removeChild(el);
+        },
 
+        showToastSuccess() {
             if (window.Swal) {
-                Swal.fire({
-                    toast: true,
-                    position: 'top-end',
-                    icon: 'success',
-                    title: 'Tautan disalin ke papan klip!',
-                    showConfirmButton: false,
-                    timer: 1500
+                Swal.fire({ 
+                    toast: true, 
+                    position: 'top-end', 
+                    icon: 'success', 
+                    title: 'Tautan disalin!', 
+                    showConfirmButton: false, 
+                    timer: 1500 
                 });
             }
         },
