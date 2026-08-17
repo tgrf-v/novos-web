@@ -6,6 +6,7 @@ use App\Models\Category;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\URL;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,5 +30,7 @@ class AppServiceProvider extends ServiceProvider
             $user = auth()->user();
             return $user && $user->hasFullAccess($permissionSlug);
         });
+        if ($this->app->environment('production') || env('APP_ENV') === 'production') {
+        URL::forceScheme('https');}
     }
 }
