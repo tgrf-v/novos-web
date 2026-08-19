@@ -1,0 +1,9 @@
+node_modules
+vendor
+.git
+.github
+.env
+storage/*.key
+tests
+phpunit.xml
+phpunit.dusk.xml
