@@ -409,8 +409,26 @@ function kelolaProdukApp() {
                 }
                 var pond = FilePond.find(document.querySelector('#pondImages'));
                 if (pond) {
+                    pond.setOptions({
+                        server: {
+                            load: (source, load, error, progress, abort, headers) => {
+                                fetch(source)
+                                    .then(res => {
+                                        if (!res.ok) throw new Error('Gagal memuat gambar');
+                                        return res.blob();
+                                    })
+                                    .then(blob => {
+                                        load(blob);
+                                    })
+                                    .catch(err => {
+                                        error(err.message);
+                                    });
+                            }
+                        }
+                    });
+                    pond.removeFiles();
                     (product.images || []).forEach(function(url) {
-                        pond.addFile(url);
+                        pond.addFile(url).catch(function() {});
                     });
                 }
             });
@@ -442,10 +460,11 @@ function kelolaProdukApp() {
             var keptPaths = [];
             if (pond) {
                 pond.getFiles().forEach(function(f) {
-                    if (f.file instanceof File) {
+                    if (f.file instanceof File && f.origin !== 3) {
                         newFiles.push(f.file);
-                    } else if (f.file) {
-                        keptPaths.push(f.file.name || f.file);
+                    } else {
+                        var path = f.source || (f.file ? f.file.name : null) || f.serverId;
+                        if (path) keptPaths.push(path);
                     }
                 });
             }

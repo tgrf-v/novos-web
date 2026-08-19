@@ -108,9 +108,45 @@ class ProductController extends Controller
     {
         $data = $request->validated();
 
-        $existingImages = $request->input('existing_images', []);
-
+        $rawExisting = $request->input('existing_images', []);
         $oldImages = $product->images ?? [];
+        if (empty($oldImages)) {
+            $legacy = [];
+            if ($product->image) $legacy[] = $product->image;
+            if ($product->image_belakang) $legacy[] = $product->image_belakang;
+            $oldImages = $legacy;
+        }
+
+        // Cocokkan existing_images secara akurat dengan oldImages untuk mencegah penghapusan salah
+        $existingImages = [];
+        foreach ($rawExisting as $item) {
+            if (empty($item)) continue;
+
+            $filename = basename(parse_url((string) $item, PHP_URL_PATH) ?? (string) $item);
+
+            $matched = false;
+            foreach ($oldImages as $oldPath) {
+                if (basename($oldPath) === $filename || $oldPath === $item) {
+                    $existingImages[] = $oldPath;
+                    $matched = true;
+                    break;
+                }
+            }
+
+            if (!$matched) {
+                $clean = str_replace(asset('storage/'), '', (string) $item);
+                $clean = ltrim(preg_replace('#^https?://[^/]+/storage/#', '', $clean), '/');
+                if (str_starts_with($clean, 'storage/')) {
+                    $clean = substr($clean, 8);
+                }
+                if (!empty($clean)) {
+                    $existingImages[] = $clean;
+                }
+            }
+        }
+        $existingImages = array_values(array_unique($existingImages));
+
+        // Hanya hapus gambar yang benar-benar tidak lagi ada di existingImages
         $removed = array_diff($oldImages, $existingImages);
         foreach ($removed as $path) {
             Storage::disk('public')->delete($path);
@@ -122,7 +158,7 @@ class ProductController extends Controller
                 $images[] = app(ImageService::class)->compressAndStore($file, 'products');
             }
         }
-        $data['images'] = $images;
+        $data['images'] = array_values($images);
 
         $product->update($data);
 
