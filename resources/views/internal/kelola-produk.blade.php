@@ -479,7 +479,18 @@ function kelolaProdukApp() {
                     body: fd
                 });
 
-                const data = await res.json();
+                if (res.status === 413) {
+                    Notify.error('Ukuran file foto terlalu besar. Maksimal 20MB.');
+                    return;
+                }
+
+                let data;
+                try {
+                    data = await res.json();
+                } catch (jsonErr) {
+                    Notify.error('Terjadi kesalahan pada server (Status ' + res.status + ').');
+                    return;
+                }
 
                 if (data.success) {
                     if (this.formMode === 'create') {
