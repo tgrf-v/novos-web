@@ -31,6 +31,11 @@ class AppServiceProvider extends ServiceProvider
             return $user && $user->hasFullAccess($permissionSlug);
         });
         if ($this->app->environment('production') || env('APP_ENV') === 'production') {
-        URL::forceScheme('https');}
+            URL::forceScheme('https');
+        }
+
+        if (!file_exists(public_path('storage'))) {
+            @symlink(storage_path('app/public'), public_path('storage'));
+        }
     }
 }

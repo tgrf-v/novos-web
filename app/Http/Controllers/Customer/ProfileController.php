@@ -55,15 +55,23 @@ class ProfileController extends Controller
             ->where('user_id', $user->id)
             ->latest()
             ->get()
-            ->map(fn($w) => [
-                'id' => $w->product->id,
-                'name' => $w->product->name,
-                'price' => $w->product->price,
-                'image' => $w->product->image ? asset('storage/' . $w->product->image) : null,
-                'category' => $w->product->category?->name,
-                'slug' => $w->product->slug ?? $w->product->id,
-                'wishlist_id' => $w->id,
-            ]);
+            ->map(function ($w) {
+                $images = $w->product->images ?? [];
+                if (empty($images) && $w->product->image) {
+                    $images = [$w->product->image];
+                }
+                $imgUrl = !empty($images[0]) ? asset('storage/' . $images[0]) : null;
+
+                return [
+                    'id' => $w->product->id,
+                    'name' => $w->product->name,
+                    'price' => $w->product->price,
+                    'image' => $imgUrl,
+                    'category' => $w->product->category?->name,
+                    'slug' => $w->product->slug ?? $w->product->id,
+                    'wishlist_id' => $w->id,
+                ];
+            });
 
         return view('customer.profile', [
             'user' => $user,

@@ -47,17 +47,13 @@
                  :style="`transform: translateX(-${activeImg * 100}%)`"
                  @touchstart="touchStart($event)"
                  @touchend="touchEnd($event)">
-              @if($imageUrl)
-                <div class="w-full h-full shrink-0 flex items-center justify-center relative cursor-zoom-in" @click="openLightbox(0)">
-                  <img src="{{ $imageUrl }}" alt="{{ $product->name }}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%27300%27 viewBox=%270 0 300 300%27%3E%3Crect fill=%27%231a237e%27 width=%27300%27 height=%27300%27/%3E%3Ctext fill=%27white%27 font-family=%27sans-serif%27 font-size=%2716%27 text-anchor=%27middle%27 x=%27150%27 y=%27150%27%3ENo Image%3C/text%3E%3C/svg%3E'">
-                </div>
-              @endif
-              @if($imageBelakangUrl)
-                <div class="w-full h-full shrink-0 flex items-center justify-center relative cursor-zoom-in" @click="openLightbox(1)">
-                  <img src="{{ $imageBelakangUrl }}" alt="{{ $product->name }} Belakang" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%27300%27 viewBox=%270 0 300 300%27%3E%3Crect fill=%27%231a237e%27 width=%27300%27 height=%27300%27/%3E%3Ctext fill=%27white%27 font-family=%27sans-serif%27 font-size=%2716%27 text-anchor=%27middle%27 x=%27150%27 y=%27150%27%3ENo Image%3C/text%3E%3C/svg%3E'">
-                </div>
-              @endif
-              @if(!$imageUrl && !$imageBelakangUrl)
+              @if(!empty($productImages) && count($productImages) > 0)
+                @foreach($productImages as $index => $img)
+                  <div class="w-full h-full shrink-0 flex items-center justify-center relative cursor-zoom-in" @click="openLightbox({{ $index }})">
+                    <img src="{{ $img }}" alt="{{ $product->name }} {{ $index + 1 }}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%27300%27 viewBox=%270 0 300 300%27%3E%3Crect fill=%27%231a237e%27 width=%27300%27 height=%27300%27/%3E%3Ctext fill=%27white%27 font-family=%27sans-serif%27 font-size=%2716%27 text-anchor=%27middle%27 x=%27150%27 y=%27150%27%3ENo Image%3C/text%3E%3C/svg%3E'">
+                  </div>
+                @endforeach
+              @else
                 <div class="w-full h-full shrink-0 flex items-center justify-center bg-gray-100">
                   <svg class="w-16 h-16 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375 0 11-.75 0 .375 0 01.75 0z"/></svg>
                 </div>
@@ -65,7 +61,7 @@
             </div>
 
             {{-- Slider Controls --}}
-            @if($imageUrl && $imageBelakangUrl)
+            @if(!empty($productImages) && count($productImages) > 1)
               <button type="button" @click="prevSlide()"
                 class="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 backdrop-blur-sm shadow flex items-center justify-center text-gray-700 hover:bg-white transition-all opacity-0 group-hover:opacity-100">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
@@ -84,18 +80,15 @@
           </div>
 
           {{-- Thumbnails --}}
-          @if($imageUrl && $imageBelakangUrl)
-            <div class="flex gap-2">
-              <button @click="activeImg = 0"
-                :class="activeImg === 0 ? 'border-2 border-[#1a237e] opacity-100' : 'border border-gray-200 opacity-60 hover:opacity-100'"
-                class="w-16 h-20 bg-gray-50 overflow-hidden transition-all duration-200">
-                <img src="{{ $imageUrl }}" class="w-full h-full object-cover" alt="Depan" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%27300%27 viewBox=%270 0 300 300%27%3E%3Crect fill=%27%231a237e%27 width=%27300%27 height=%27300%27/%3E%3Ctext fill=%27white%27 font-family=%27sans-serif%27 font-size=%2716%27 text-anchor=%27middle%27 x=%27150%27 y=%27150%27%3ENo Image%3C/text%3E%3C/svg%3E'">
-              </button>
-              <button @click="activeImg = 1"
-                :class="activeImg === 1 ? 'border-2 border-[#1a237e] opacity-100' : 'border border-gray-200 opacity-60 hover:opacity-100'"
-                class="w-16 h-20 bg-gray-50 overflow-hidden transition-all duration-200">
-                <img src="{{ $imageBelakangUrl }}" class="w-full h-full object-cover" alt="Belakang" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%27300%27 viewBox=%270 0 300 300%27%3E%3Crect fill=%27%231a237e%27 width=%27300%27 height=%27300%27/%3E%3Ctext fill=%27white%27 font-family=%27sans-serif%27 font-size=%2716%27 text-anchor=%27middle%27 x=%27150%27 y=%27150%27%3ENo Image%3C/text%3E%3C/svg%3E'">
-              </button>
+          @if(!empty($productImages) && count($productImages) > 1)
+            <div class="flex gap-2 flex-wrap">
+              @foreach($productImages as $index => $img)
+                <button @click="activeImg = {{ $index }}"
+                  :class="activeImg === {{ $index }} ? 'border-2 border-[#1a237e] opacity-100' : 'border border-gray-200 opacity-60 hover:opacity-100'"
+                  class="w-16 h-20 bg-gray-50 overflow-hidden transition-all duration-200">
+                  <img src="{{ $img }}" class="w-full h-full object-cover" alt="{{ $product->name }} {{ $index + 1 }}" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%27300%27 viewBox=%270 0 300 300%27%3E%3Crect fill=%27%231a237e%27 width=%27300%27 height=%27300%27/%3E%3Ctext fill=%27white%27 font-family=%27sans-serif%27 font-size=%2716%27 text-anchor=%27middle%27 x=%27150%27 y=%27150%27%3ENo Image%3C/text%3E%3C/svg%3E'">
+                </button>
+              @endforeach
             </div>
           @endif
         </div>
@@ -655,10 +648,7 @@ function produkDetail() {
         touchStartX: 0,
         touchEndX: 0,
 
-        images: [
-            @if($imageUrl) '{{ $imageUrl }}', @endif
-            @if($imageBelakangUrl) '{{ $imageBelakangUrl }}', @endif
-        ],
+        images: {!! json_encode(!empty($productImages) ? $productImages : array_values(array_filter([$imageUrl, $imageBelakangUrl]))) !!},
 
         // Swipe controls for mobile
         touchStart(e) {

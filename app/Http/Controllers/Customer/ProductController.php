@@ -15,19 +15,33 @@ class ProductController extends Controller
             ->where('is_active', true)
             ->latest()
             ->get()
-            ->map(fn($p) => [
-                'id'             => $p->id,
-                'name'           => $p->name,
-                'category'       => $p->category?->name ?? 'Katalog',
-                'price'          => $p->price ? (int) $p->price : null,
-                'badge'          => null,
-                'image'          => $p->image ? asset('storage/' . $p->image) : null,
-                'image_belakang' => $p->image_belakang ? asset('storage/' . $p->image_belakang) : null,
-                'kerah'          => $p->kerah,
-                'bahan'          => $p->bahan,
-                'jenis_potongan' => $p->jenis_potongan,
-                'lengan_jahitan' => $p->lengan_jahitan,
-            ]);
+            ->map(function ($p) {
+                $images = $p->images ?? [];
+                if (empty($images)) {
+                    $legacy = [];
+                    if ($p->image) $legacy[] = $p->image;
+                    if ($p->image_belakang) $legacy[] = $p->image_belakang;
+                    $images = $legacy;
+                }
+
+                $imgFront = !empty($images[0]) ? asset('storage/' . $images[0]) : null;
+                $imgBack  = !empty($images[1]) ? asset('storage/' . $images[1]) : null;
+
+                return [
+                    'id'             => $p->id,
+                    'name'           => $p->name,
+                    'category'       => $p->category?->name ?? 'Katalog',
+                    'price'          => $p->price ? (int) $p->price : null,
+                    'badge'          => null,
+                    'image'          => $imgFront,
+                    'image_belakang' => $imgBack,
+                    'images'         => array_map(fn($img) => asset('storage/' . $img), $images),
+                    'kerah'          => $p->kerah,
+                    'bahan'          => $p->bahan,
+                    'jenis_potongan' => $p->jenis_potongan,
+                    'lengan_jahitan' => $p->lengan_jahitan,
+                ];
+            });
 
         $categories = Category::whereNotIn('name', ['Jersey', 'Bawahan', 'Jaket'])
             ->orderBy('name')
@@ -46,8 +60,17 @@ class ProductController extends Controller
 
         $product->load('category');
 
-        $imageUrl         = $product->image         ? asset('storage/' . $product->image)         : null;
-        $imageBelakangUrl = $product->image_belakang ? asset('storage/' . $product->image_belakang) : null;
+        $images = $product->images ?? [];
+        if (empty($images)) {
+            $legacy = [];
+            if ($product->image) $legacy[] = $product->image;
+            if ($product->image_belakang) $legacy[] = $product->image_belakang;
+            $images = $legacy;
+        }
+
+        $productImages    = array_map(fn($img) => asset('storage/' . $img), $images);
+        $imageUrl         = $productImages[0] ?? null;
+        $imageBelakangUrl = $productImages[1] ?? null;
 
         $wishlisted = auth()->check()
             ? \App\Models\Wishlist::where('product_id', $product->id)->where('user_id', auth()->id())->exists()
@@ -123,7 +146,7 @@ class ProductController extends Controller
         $emptyStars = 5 - $fullStars - ($halfStar ? 1 : 0);
 
         return view('customer.produk-detail', compact(
-            'product', 'imageUrl', 'imageBelakangUrl',
+            'product', 'imageUrl', 'imageBelakangUrl', 'productImages',
             'minQty', 'wishlisted', 'avgRating', 'ratingCount', 'userRating', 'reviews',
             'fullStars', 'halfStar', 'emptyStars', 'referensiUkuranUrl', 'attributesSchema'
         ));
