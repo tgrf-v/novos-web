@@ -1,10 +1,4 @@
 [variables]
-NGINX_CLIENT_MAX_BODY_SIZE = "50m"
 PHP_UPLOAD_MAX_FILESIZE = "50M"
 PHP_POST_MAX_SIZE = "50M"
 PHP_MEMORY_LIMIT = "256M"
-
-[phases.build]
-cmds = [
-    "sed -i '/http {/a \\    client_max_body_size 50M;' /nginx.conf 2>/dev/null || true"
-]
