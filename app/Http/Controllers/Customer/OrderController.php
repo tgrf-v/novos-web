@@ -39,7 +39,7 @@ class OrderController extends Controller
             $nextSeq = $lastOrder ? (int) substr($lastOrder->order_number, -3) + 1 : 1;
             $orderNumber = $todayPrefix . str_pad($nextSeq, 3, '0', STR_PAD_LEFT);
 
-            $category = \App\Models\Category::find($data['category_id']);
+            $category = !empty($data['category_id']) ? \App\Models\Category::find($data['category_id']) : null;
             $basePrice = $category ? floatval($category->base_price) : 85000;
             $schema = $category ? ($category->attributes_schema ?? []) : [];
 
