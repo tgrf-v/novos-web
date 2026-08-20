@@ -186,10 +186,10 @@
         {{-- horizontal scroll --}}
         <div x-ref="scroll" id="product-scroll" @scroll="updateScroll()" class="flex gap-6 overflow-x-auto overflow-y-hidden pb-4 no-scrollbar scroll-smooth snap-x snap-mandatory">
             @forelse($bestSellers as $i => $product)
-            <div class="snap-start shrink-0 w-[calc(50%-12px)] md:w-[270px] group bg-gray-50" data-aos="fade-up" data-aos-delay="{{ ($i % 4) * 100 }}">
+            <div onclick="window.location.href='{{ route('katalog') }}/{{ $product->id }}'" class="snap-start shrink-0 w-[calc(50%-12px)] md:w-[270px] group bg-gray-50 cursor-pointer" data-aos="fade-up" data-aos-delay="{{ ($i % 4) * 100 }}">
                 <div class="p-2">
                     <div class="relative w-full overflow-hidden" style="aspect-ratio:3/4">
-                        <img src="{{ $product->image ? asset('storage/' . $product->image) : 'https://placehold.co/300x300/1a237e/ffffff?text=Jersey' }}"
+                        <img src="{{ $product->image_url ?? 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%27300%27 viewBox=%270 0 300 300%27%3E%3Crect fill=%27%231a237e%27 width=%27300%27 height=%27300%27/%3E%3Ctext fill=%27white%27 font-family=%27sans-serif%27 font-size=%2716%27 text-anchor=%27middle%27 x=%27150%27 y=%27150%27%3ENo Image%3C/text%3E%3C/svg%3E' }}"
                              alt="{{ $product->name }}"
                              class="w-full h-full object-cover transition-transform duration-300 ease-out
                                     group-hover:scale-105"
@@ -240,10 +240,10 @@
         {{-- horizontal scroll --}}
         <div x-ref="scroll2" id="product-scroll2" @scroll="updateScroll2()" class="flex gap-6 overflow-x-auto overflow-y-hidden pb-4 no-scrollbar scroll-smooth snap-x snap-mandatory">
             @forelse($latestProducts as $i => $product)
-            <div class="snap-start shrink-0 w-[calc(50%-12px)] md:w-[270px] group bg-gray-50" data-aos="fade-up" data-aos-delay="{{ ($i % 4) * 100 }}">
+            <div onclick="window.location.href='{{ route('katalog') }}/{{ $product->id }}'" class="snap-start shrink-0 w-[calc(50%-12px)] md:w-[270px] group bg-gray-50 cursor-pointer" data-aos="fade-up" data-aos-delay="{{ ($i % 4) * 100 }}">
                 <div class="p-2">
                     <div class="relative w-full overflow-hidden" style="aspect-ratio:3/4">
-                        <img src="{{ $product->image ? asset('storage/' . $product->image) : 'https://placehold.co/300x300/1a237e/ffffff?text=Jersey' }}"
+                        <img src="{{ $product->image_url ?? 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27300%27 height=%27300%27 viewBox=%270 0 300 300%27%3E%3Crect fill=%27%231a237e%27 width=%27300%27 height=%27300%27/%3E%3Ctext fill=%27white%27 font-family=%27sans-serif%27 font-size=%2716%27 text-anchor=%27middle%27 x=%27150%27 y=%27150%27%3ENo Image%3C/text%3E%3C/svg%3E' }}"
                              alt="{{ $product->name }}"
                              class="w-full h-full object-cover transition-transform duration-300 ease-out
                                     group-hover:scale-105"

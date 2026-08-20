@@ -38,4 +38,28 @@ class Product extends Model
     {
         return $this->belongsTo(Category::class);
     }
+
+    public function getImageAttribute($value)
+    {
+        if ($value) {
+            return $value;
+        }
+        $images = $this->images;
+        if (is_array($images) && !empty($images)) {
+            return $images[0];
+        }
+        return null;
+    }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        $img = $this->image;
+        if (!$img) {
+            return null;
+        }
+        if (str_starts_with($img, 'http://') || str_starts_with($img, 'https://') || str_starts_with($img, 'data:')) {
+            return $img;
+        }
+        return asset('storage/' . ltrim($img, '/'));
+    }
 }
