@@ -388,6 +388,22 @@
             </div>
         </div>
 
+            {{-- Tombol Selanjutnya untuk Produk Katalog --}}
+            <template x-if="mode === 'katalog_direct' || jenis === 'katalog'">
+                <div class="flex justify-end mt-6">
+                    <button
+                        type="button"
+                        @click="nextFromStep2()"
+                        :disabled="!validateStep2"
+                        :class="validateStep2 ? 'bg-[#1a237e] hover:bg-[#283593] cursor-pointer' : 'bg-gray-300 cursor-not-allowed'"
+                        class="w-full sm:w-auto text-white px-5 py-2.5 sm:px-8 sm:py-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 text-sm sm:text-base"
+                    >
+                        Selanjutnya
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
+                </div>
+            </template>
+
             {{-- Dynamic details wrapped by selectedCategory --}}
             <div x-show="selectedCategoryId" x-cloak class="space-y-6">
 
@@ -2719,9 +2735,17 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
 
         get validateStep2() {
             const isTeam = this.showTeamNameField;
-            const basic = this.form.nama_pemesan.trim() !== '' && (!isTeam || this.form.team_name.trim() !== '') && this.selectedCategoryId !== '' && this.totalQty >= 1;
+            const isKatalog = this.jenis === 'katalog' || this.mode === 'katalog_direct';
+            
+            const basic = this.form.nama_pemesan.trim() !== '' 
+                && (!isTeam || this.form.team_name.trim() !== '') 
+                && (isKatalog || this.selectedCategoryId !== '') 
+                && this.totalQty >= 1;
+                
             if (!basic) return false;
             
+            if (isKatalog) return true;
+
             if (!this.showPlayerListField) return true;
 
             const schema = this.activeSchema;
