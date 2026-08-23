@@ -75,11 +75,6 @@ class Order extends Model
         return $this->hasOne(ProductionTask::class);
     }
 
-    public function chat(): HasOne
-    {
-        return $this->hasOne(Chat::class);
-    }
-
     public function review(): HasOne
     {
         return $this->hasOne(Review::class);

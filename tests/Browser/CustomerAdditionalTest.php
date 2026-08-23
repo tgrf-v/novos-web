@@ -215,18 +215,6 @@ class CustomerAdditionalTest extends DuskTestCase
         });
     }
 
-    public function test_chat_unread_count_api(): void
-    {
-        $customer = User::where('email', 'customer@novos.com')->firstOrFail();
-
-        $this->browse(function (Browser $b) use ($customer) {
-            $b->loginAs($customer);
-            $b->visit('/chat/unread-count');
-            $b->assertSee('"');
-            echo "\n[✓] CHAT: Endpoint unread count bisa diakses\n";
-        });
-    }
-
     public function test_notifikasi_json_api(): void
     {
         $customer = User::where('email', 'customer@novos.com')->firstOrFail();

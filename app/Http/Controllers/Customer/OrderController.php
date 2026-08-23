@@ -10,8 +10,6 @@ use App\Models\OrderItem;
 use App\Models\OrderItemDetail;
 use App\Models\DesignRequest;
 use App\Models\OrderStatusHistory;
-use App\Models\Chat;
-use App\Models\ChatMessage;
 use App\Models\Role;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -571,16 +569,6 @@ class OrderController extends Controller
                 'changed_by' => auth()->id(),
                 'notes'      => 'Customer menyetujui detail pesanan',
             ]);
-
-            $chat = Chat::firstOrCreate([
-                'order_id'    => $order->id,
-                'customer_id' => $order->user_id,
-            ]);
-            ChatMessage::create([
-                'chat_id'   => $chat->id,
-                'sender_id' => auth()->id(),
-                'message'   => 'Saya telah menyetujui detail pesanan. ' . $order->order_number,
-            ]);
         });
 
         Notification::sendToAllStaff(
@@ -632,32 +620,6 @@ class OrderController extends Controller
                 'status'             => 'pending',
             ]
         );
-
-        $chat = Chat::firstOrCreate([
-            'order_id'    => $order->id,
-            'customer_id' => $order->user_id,
-        ]);
-
-        $extension = strtolower($file->getClientOriginalExtension());
-        $isImage = in_array($extension, ['jpg', 'jpeg', 'png']);
-        if ($isImage) {
-            $compressedPath = app(ImageService::class)->compressAndStore($file, 'chat-files');
-            $chatFilePath = $compressedPath;
-            $chatFileSize = Storage::disk('public')->size($compressedPath);
-        } else {
-            $chatFilePath = $file->store('chat-files', 'public');
-            $chatFileSize = $file->getSize();
-        }
-
-        ChatMessage::create([
-            'chat_id'     => $chat->id,
-            'sender_id'   => auth()->id(),
-            'message'     => 'Saya telah mengupload bukti pembayaran untuk ' . $order->order_number,
-            'file_path'   => $chatFilePath,
-            'file_name'   => $file->getClientOriginalName(),
-            'file_size'   => $chatFileSize,
-            'file_type'   => $file->getMimeType(),
-        ]);
 
         Notification::sendToAllStaff(
             'payment_upload',
@@ -835,23 +797,6 @@ class OrderController extends Controller
         }, $fileName, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Cache-Control' => 'max-age=0',
-        ]);
-    }
-
-    private function sendSystemMessage(Order $order, string $message): void
-    {
-        $chat = Chat::firstOrCreate([
-            'order_id'    => $order->id,
-            'customer_id' => $order->user_id,
-        ]);
-
-        $admin = User::whereHas('role', fn($q) => $q->whereIn('name', Role::adminNames()))
-            ->first();
-
-        ChatMessage::create([
-            'chat_id'   => $chat->id,
-            'sender_id' => $admin?->id,
-            'message'   => $message,
         ]);
     }
 }

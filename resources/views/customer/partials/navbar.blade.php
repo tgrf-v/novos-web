@@ -640,7 +640,6 @@
 <script>
     document.addEventListener('alpine:init', () => {
         Alpine.store('summary', {
-            chatUnread: 0,
             notifUnread: 0,
             cartCount: 0,
             _timer: null,
@@ -650,7 +649,6 @@
                         headers: { 'Accept': 'application/json' }
                     });
                     const data = await res.json();
-                    this.chatUnread = data.chat?.unread ?? 0;
                     this.notifUnread = data.notifikasi?.unread ?? 0;
                     this.cartCount = data.cart?.count ?? 0;
                 } catch (e) {}

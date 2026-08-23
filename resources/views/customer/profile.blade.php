@@ -181,9 +181,8 @@
                                         <button @click="showMenu = !showMenu" class="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
                                             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
                                         </button>
-                                        <div x-show="showMenu" @click.outside="showMenu = false" x-cloak class="absolute right-0 top-full mt-1 w-44 bg-white rounded-xl shadow-lg border border-gray-200 py-1 z-50">
-                                            <a :href="'/chat'" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
-                                                Tanya Admin
+                                            <a :href="'https://wa.me/{{ preg_replace('/[^0-9]/', '', app(\App\Models\Setting::class)->get('company_phone', '6281234567890')) }}?text=' + encodeURIComponent('Halo Admin Novos, saya ingin bertanya mengenai pesanan ' + order.order_number)" target="_blank" rel="noopener" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+                                                Tanya Admin (WA)
                                             </a>
                                             <a :href="'/tracking?q=' + order.order_number" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
                                                 Tracking

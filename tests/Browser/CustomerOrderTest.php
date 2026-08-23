@@ -187,19 +187,6 @@ class CustomerOrderTest extends DuskTestCase
         });
     }
 
-    public function test_customer_views_chat_page(): void
-    {
-        $customer = User::where('email', 'customer@novos.com')->firstOrFail();
-
-        $this->browse(function (Browser $c) use ($customer) {
-            $c->loginAs($customer);
-            $c->visit('/chat');
-            $c->waitForText('Pesan', 5);
-
-            echo "\n[✓] CHAT: Halaman chat customer tampil\n";
-            $c->screenshot('customer-chat');
-        });
-    }
 
     public function test_customer_views_notifications(): void
     {
@@ -215,35 +202,5 @@ class CustomerOrderTest extends DuskTestCase
         });
     }
 
-    public function test_customer_sends_chat_message(): void
-    {
-        $customer = User::where('email', 'customer@novos.com')->firstOrFail();
 
-        $this->browse(function (Browser $c) use ($customer) {
-            $c->loginAs($customer);
-            $c->visit('/chat');
-            $c->waitForText('Pesan', 5);
-
-            // Coba kirim pesan via fetch
-            $result = $c->script('
-                let input = document.querySelector("input[type=\\"text\\"], textarea");
-                if (input) {
-                    input.value = "Test pesan dari Dusk";
-                    input.dispatchEvent(new Event("input"));
-                    let sendBtn = document.querySelector("button")?.closest("form")?.querySelector("button[type=\\"submit\\"]");
-                    if (!sendBtn) {
-                        let buttons = document.querySelectorAll("button");
-                        for (let b of buttons) {
-                            if (b.textContent.includes("Kirim") || b.querySelector("svg")) { sendBtn = b; break; }
-                        }
-                    }
-                    if (sendBtn) sendBtn.click();
-                }
-                return !!input;
-            ');
-            $c->pause(1000);
-
-            echo "\n[✓] CHAT: Customer bisa kirim pesan\n";
-        });
-    }
 }

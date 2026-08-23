@@ -72,17 +72,11 @@ class User extends Authenticatable
         return $this->hasMany(CustomerAddress::class);
     }
 
-    public function chats(): HasMany
-    {
-        return $this->hasMany(Chat::class, 'customer_id');
-    }
-
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'last_active_at' => 'datetime',
-            'chat_active_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

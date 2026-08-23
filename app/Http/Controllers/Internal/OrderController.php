@@ -10,8 +10,6 @@ use App\Models\OrderInvoice;
 use App\Models\OrderItemDetail;
 use App\Models\OrderStatusHistory;
 use App\Models\User;
-use App\Models\Chat;
-use App\Models\ChatMessage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Notification;
@@ -636,34 +634,6 @@ class OrderController extends Controller
                 'updated_at' => now(),
             ]);
 
-            // Auto chat to customer
-            $chat = \App\Models\Chat::firstOrCreate([
-                'order_id'    => $order->id,
-                'customer_id' => $order->user_id,
-            ]);
-
-            if (!$chat->admin_id) {
-                $chat->update(['admin_id' => $user->id]);
-            }
-
-            $chatMessage = match($newDbStatus) {
-                'menunggu_pembayaran' => 'Pesanan ' . $order->order_number . ' telah divalidasi. Silakan lakukan pembayaran.',
-                'disetujui'           => 'Pesanan ' . $order->order_number . ' telah disetujui dan akan dikerjakan oleh tim design.',
-                'di_design'           => 'Pesanan ' . $order->order_number . ' sedang dikerjakan oleh tim design.',
-                'siap_cetak'          => 'Pesanan ' . $order->order_number . ' sudah siap diproduksi.',
-                'menunggu_spk'        => 'SPK untuk pesanan ' . $order->order_number . ' sedang disiapkan.',
-                'diproduksi'          => 'Pesanan ' . $order->order_number . ' sedang dalam proses produksi.',
-                'selesai'             => 'Pesanan ' . $order->order_number . ' telah selesai! Terima kasih.',
-                'dibatalkan'          => 'Pesanan ' . $order->order_number . ' telah dibatalkan.',
-                default               => 'Status pesanan ' . $order->order_number . ' telah diperbarui.',
-            };
-
-            \App\Models\ChatMessage::create([
-                'chat_id'   => $chat->id,
-                'sender_id' => $user->id,
-                'message'   => $chatMessage,
-            ]);
-
             // Send notification to customer
             $customerTitle = match($newDbStatus) {
                 'menunggu_pembayaran' => 'Pesanan Divalidasi',
@@ -766,20 +736,6 @@ class OrderController extends Controller
                     : 'Pembayaran ditolak: ' . ($request->notes ?? '-'),
             ]);
 
-            $chat = Chat::firstOrCreate([
-                'order_id'    => $order->id,
-                'customer_id' => $order->user_id,
-            ]);
-
-            $msg = $newStatus === 'success'
-                ? 'Pembayaran untuk ' . $order->order_number . ' telah divalidasi. Terima kasih!'
-                : 'Pembayaran untuk ' . $order->order_number . ' perlu diperbaiki. ' . ($request->notes ?? 'Silakan hubungi admin.');
-
-            ChatMessage::create([
-                'chat_id'   => $chat->id,
-                'sender_id' => auth()->id(),
-                'message'   => $msg,
-            ]);
         });
 
         $title = $newStatus === 'success' ? 'Pembayaran Divalidasi' : 'Pembayaran Ditolak';

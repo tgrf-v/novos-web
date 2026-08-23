@@ -8,7 +8,6 @@ use App\Http\Controllers\Internal\DesignController;
 use App\Http\Controllers\Internal\ProductionController;
 use App\Http\Controllers\Internal\ProductController;
 use App\Http\Controllers\Internal\UserController;
-use App\Http\Controllers\Internal\ChatController;
 use App\Http\Controllers\Internal\DailyMentalCheckController;
 use App\Http\Controllers\Internal\NotificationController;
 use App\Http\Controllers\Internal\CategoryController;
@@ -63,15 +62,6 @@ Route::get('/daftar-pesanan/export', [OrderController::class, 'exportDaftarPesan
         Route::get('/kelola-produk/referensi', [ProductController::class, 'getReferensi'])->name('kelola-produk.get-referensi');
         Route::post('/kelola-produk/referensi', [ProductController::class, 'updateReferensi'])->name('kelola-produk.update-referensi');
 
-        Route::get('/chat', [ChatController::class, 'index'])->name('chat');
-        Route::post('/chat/heartbeat', [ChatController::class, 'heartbeat'])->name('chat.heartbeat');
-        Route::get('/chat/poll', [ChatController::class, 'poll'])->name('chat.poll');
-        Route::get('/chat/unread-count', [ChatController::class, 'unreadCount'])->name('chat.unread-count');
-        Route::post('/chat/{chat}/read', [ChatController::class, 'markRead'])->name('chat.read');
-        Route::post('/chat/send', [ChatController::class, 'store'])->name('chat.send');
-        Route::delete('/chat/{chat}', [ChatController::class, 'destroy'])->name('chat.destroy');
-        Route::delete('/chat/message/{chatMessage}', [ChatController::class, 'destroyMessage'])->name('chat.message.destroy');
-        Route::get('/chat/download/{chatMessage}', [ChatController::class, 'download'])->name('chat.download');
         Route::get('/daily-mental-check', [DailyMentalCheckController::class, 'index'])->name('daily-mental-check');
         Route::get('/daily-mental-check/today', [DailyMentalCheckController::class, 'getToday'])->name('daily-mental-check.today');
         Route::post('/daily-mental-check/daily', [DailyMentalCheckController::class, 'storeDailyCheck'])->name('daily-mental-check.store-daily');

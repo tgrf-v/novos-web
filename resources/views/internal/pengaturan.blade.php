@@ -941,21 +941,8 @@ function settingApp() {
                 sections: [
                     { title: 'Melihat Daftar Pesanan', body: 'Halaman ini menampilkan semua pesanan dari pelanggan. Setiap baris menampilkan nomor pesanan, nama pelanggan, status, total harga, dan tanggal. Gunakan kolom pencarian untuk mencari berdasarkan nomor pesanan atau nama.' },
                     { title: 'Filter Status', body: 'Gunakan tab filter di atas tabel untuk menyaring pesanan berdasarkan status: <strong>Semua</strong>, <strong>Menunggu Pembayaran</strong>, <strong>Proses Design</strong>, <strong>Produksi</strong>, <strong>Selesai</strong>, atau <strong>Dibatalkan</strong>.' },
-                    { title: 'Detail & Aksi', body: 'Klik nomor pesanan untuk membuka halaman detail. Di halaman detail Anda bisa: melihat data pemesan, chat dengan pelanggan, dan memperbarui status.' },
+                    { title: 'Detail & Aksi', body: 'Klik nomor pesanan untuk membuka halaman detail. Di halaman detail Anda bisa: melihat data pemesan, mengunduh file, dan memperbarui status.' },
                     { title: 'Assign Petugas', body: 'Setelah divalidasi, Anda bisa menugaskan (assign) pesanan ke tim Design atau Produksi. Gunakan dropdown <strong>Assign ke</strong> di halaman detail untuk memilih petugas.' },
-                ]
-            },
-            {
-                id: 'chat',
-                label: 'Chat',
-                desc: 'Komunikasi dengan pelanggan',
-                icon: 'message-circle',
-                color: '#7b1fa2',
-                badge: 'Komunikasi',
-                sections: [
-                    { title: 'Fitur Chat', body: 'Halaman Chat memungkinkan Anda berkomunikasi langsung dengan pelanggan terkait pesanan. Chat bersifat per-pesanan, sehingga riwayat percakapan tersimpan rapi.' },
-                    { title: 'Mengirim Pesan', body: 'Klik percakapan dari daftar di sidebar kiri, ketik pesan di kolom bawah, lalu tekan Enter atau klik ikon kirim. Pelanggan akan menerima notifikasi jika Anda mengirim pesan baru.' },
-                    { title: 'Status Dibaca', body: 'Pesan yang sudah dibaca oleh pelanggan akan ditandai dengan centang biru. Anda juga bisa melihat kapan terakhir pelanggan online.' },
                 ]
             },
             {

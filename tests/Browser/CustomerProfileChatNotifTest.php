@@ -116,32 +116,6 @@ class CustomerProfileChatNotifTest extends DuskTestCase
         });
     }
 
-    public function test_chat_page_loads(): void
-    {
-        $customer = User::where('email', 'customer@novos.com')->firstOrFail();
-
-        $this->browse(function (Browser $b) use ($customer) {
-            $b->loginAs($customer);
-            $b->visit('/chat');
-            $b->waitForText('Pesan', 5);
-
-            echo "\n[✓] CHAT: Halaman chat customer tampil\n";
-            $b->screenshot('chat-customer');
-        });
-    }
-
-    public function test_chat_unread_count(): void
-    {
-        $customer = User::where('email', 'customer@novos.com')->firstOrFail();
-
-        $this->browse(function (Browser $b) use ($customer) {
-            $b->loginAs($customer);
-            $b->visit('/chat/unread-count');
-            $b->assertSee('"');
-            echo "\n[✓] CHAT: Endpoint unread count bisa diakses\n";
-        });
-    }
-
     public function test_profile_edit_contact(): void
     {
         $customer = User::where('email', 'customer@novos.com')->firstOrFail();

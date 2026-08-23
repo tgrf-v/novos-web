@@ -4,7 +4,6 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Customer\ProductController;
 use App\Http\Controllers\Customer\OrderController;
 use App\Http\Controllers\Customer\TrackingController;
-use App\Http\Controllers\Customer\ChatController;
 use App\Http\Controllers\Customer\ProfileController;
 use App\Http\Controllers\Customer\NotificationController;
 use App\Http\Controllers\Customer\AddressController;
@@ -93,17 +92,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/tracking/{id}/revision', [TrackingController::class, 'revision'])->name('tracking.revision');
     Route::post('/tracking/{id}/share-token', [TrackingController::class, 'generateToken'])->name('tracking.share-token');
     Route::get('/tracking/search/json', [TrackingController::class, 'search'])->name('tracking.search');
-
-    Route::get('/chat', [ChatController::class, 'index'])->name('chat');
-    Route::get('/chat/unread-count', [ChatController::class, 'unreadCount'])->name('chat.unread-count');
-    Route::get('/chat/poll-list', [ChatController::class, 'pollList'])->name('chat.poll-list');
-
-    Route::post('/chat/{chat}/read', [ChatController::class, 'markRead'])->name('chat.read');
-    Route::get('/chat/{chat}/poll', [ChatController::class, 'poll'])->name('chat.poll');
-    Route::post('/chat/send', [ChatController::class, 'store'])->name('chat.send');
-    Route::delete('/chat/{chat}', [ChatController::class, 'destroy'])->name('chat.destroy');
-    Route::delete('/chat/message/{chatMessage}', [ChatController::class, 'destroyMessage'])->name('chat.message.destroy');
-    Route::get('/chat/download/{chatMessage}', [ChatController::class, 'download'])->name('chat.download');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

@@ -713,24 +713,10 @@
                 </div>
             </div>
 
-            <!-- Right Section: Chat, Notifikasi, Profil -->
+            <!-- Right Section: Notifikasi, Profil -->
                 <div class="flex items-center gap-5">
-                <!-- Chat & Notifikasi -->
+                <!-- Notifikasi -->
                 <div class="flex items-center gap-4">
-                    <div x-data="staffChatBadge()" x-init="init()" class="relative hidden">
-                        <div class="bg-white rounded-full shadow-sm">
-                            <a href="{{ route('staf.chat') }}" class="relative p-2 text-gray-500 hover:text-[#1a237e] flex items-center justify-center">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 xl:hidden">
-                                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-                                </svg>
-                                <i data-lucide="message-circle" class="w-5 h-5 hidden xl:inline"></i>
-                                <span x-show="unreadCount > 0" x-cloak
-                                      x-text="unreadCount > 9 ? '9+' : unreadCount"
-                                      class="absolute top-0 right-0 inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold leading-none text-white transform translate-x-1/3 -translate-y-1/3 bg-[#1a237e] rounded-full min-w-[18px] h-[18px]">
-                                </span>
-                            </a>
-                        </div>
-                    </div>
                     {{-- Notifikasi - Mobile (link) --}}
                     <div class="xl:hidden" x-data="notifBadge()" x-init="init()">
                         <div class="bg-white rounded-full shadow-sm">
@@ -1236,24 +1222,6 @@
 </body>
 
 <script>
-function staffChatBadge() {
-    return {
-        unreadCount: 0,
-        init() {
-            this.fetchUnread();
-            setInterval(() => this.fetchUnread(), 60000);
-        },
-        async fetchUnread() {
-            try {
-                const res = await fetch('{{ route("staf.chat.unread-count") }}', {
-                    headers: { 'Accept': 'application/json' }
-                });
-                const data = await res.json();
-                this.unreadCount = data.count || 0;
-            } catch (e) {}
-        }
-    }
-}
 
 function notifBadge() {
     return {
