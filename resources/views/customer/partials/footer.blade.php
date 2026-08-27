@@ -102,6 +102,19 @@
             </div>
         </div>
 
+        {{-- Section Bekerja Sama Dengan (Pilihan 4 - horizontal inline) --}}
+        <div class="border-t border-white/10 py-6">
+            <div class="flex flex-wrap items-center justify-center gap-4 md:gap-8">
+                <span class="text-xs font-semibold text-[#9e9e9e] uppercase tracking-wider whitespace-nowrap">Bekerja sama dengan</span>
+                <div class="flex items-center gap-5 md:gap-8 flex-wrap justify-center">
+                    <img src="{{ asset('images/Diktisaintek Berdampak.png') }}" alt="Diktisaintek Berdampak" class="h-8 md:h-10 w-auto object-contain opacity-80 hover:opacity-100 transition-all filter brightness-110">
+                    <img src="{{ asset('images/Logo UHB.png') }}" alt="UHB" class="h-8 md:h-10 w-auto object-contain opacity-80 hover:opacity-100 transition-all filter brightness-110">
+                    <img src="{{ asset('images/Bima.png') }}" alt="BIMA" class="h-8 md:h-10 w-auto object-contain opacity-80 hover:opacity-100 transition-all filter brightness-110">
+                    <img src="{{ asset('images/Tutwuri Handayani.png') }}" alt="Tut Wuri Handayani" class="h-8 md:h-10 w-auto object-contain opacity-80 hover:opacity-100 transition-all filter brightness-110">
+                </div>
+            </div>
+        </div>
+
         {{-- Bottom bar --}}
         <div class="border-t border-[#ffffff]/10 pt-6">
             <p class="text-xs text-[#757575] text-center">&copy; {{ date('Y') }} Novos. All rights reserved.</p>
