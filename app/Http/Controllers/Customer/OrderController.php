@@ -296,8 +296,6 @@ class OrderController extends Controller
                 'notes'      => 'Pesanan dibuat oleh customer',
             ]);
 
-            $this->sendSystemMessage($order, 'Pesanan Anda telah dibuat. Silakan lakukan pembayaran DP minimal 10%.');
-
             return $order;
         });
 
@@ -516,8 +514,6 @@ class OrderController extends Controller
                 'changed_by' => auth()->id(),
                 'notes'      => 'Pesanan (dari keranjang) dibuat oleh customer',
             ]);
-
-            $this->sendSystemMessage($order, 'Pesanan Anda (via keranjang) telah dibuat. Silakan lakukan pembayaran DP minimal 10%.');
 
             \App\Models\Cart::whereIn('id', $data['cart_item_ids'])->delete();
 

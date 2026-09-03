@@ -28,7 +28,7 @@ class ExcelImportPersistenceTest extends TestCase
             'role_id' => Role::where('name', 'Customer')->first()->id,
         ]);
 
-        // Butuh minimal satu admin agar sendSystemMessage() punya sender untuk chat pesanan
+        // Butuh minimal satu admin untuk penugasan / notifikasi
         User::factory()->create([
             'role_id' => Role::where('name', 'Super Admin')->first()->id,
         ]);
