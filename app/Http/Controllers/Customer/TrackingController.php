@@ -43,6 +43,7 @@ class TrackingController extends Controller
                     'id'            => $order->order_number,
                     'date'          => $order->created_at->format('j F Y'),
                     'status'        => $order->status,
+                    'payment_status'=> $order->payment?->status === 'success' ? 'lunas' : 'pending',
                     'design_files'  => $designFiles,
                     'team_name'     => $order->designRequest?->team_name,
                     'invoice_files' => $invoiceFiles,
@@ -96,6 +97,7 @@ class TrackingController extends Controller
             'id'            => $order->order_number,
             'date'          => $order->created_at->format('j F Y'),
             'status'        => $order->status,
+            'payment_status'=> $order->payment?->status === 'success' ? 'lunas' : 'pending',
             'design_files'  => $designFiles,
             'team_name'     => $order->designRequest?->team_name,
             'invoice_files' => $invoiceFiles,
@@ -145,6 +147,7 @@ class TrackingController extends Controller
             'id'           => $order->order_number,
             'date'         => $order->created_at->format('j F Y'),
             'status'       => $order->status,
+            'payment_status' => $order->payment?->status === 'success' ? 'lunas' : 'pending',
             'design_files' => $designFiles,
             'team_name'    => $order->designRequest?->team_name,
         ];

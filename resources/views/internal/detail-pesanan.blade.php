@@ -184,7 +184,8 @@ if (!empty($order['item_details'])) {
         <div x-show="activeTab === 'detail'" class="space-y-5">
             {{-- Info Pesanan --}}
         @php
-            $currentStep = collect($steps)->firstWhere('current', true);
+            $currentStep = collect($steps)->firstWhere('current', true)
+                ?: collect($steps)->where('done', true)->last();
             $nextStep = collect($steps)->filter(fn($s) => !$s['done'] && !$s['current'])->first();
             $doneSteps = collect($steps)->filter(fn($s) => $s['done'])->count();
         @endphp
