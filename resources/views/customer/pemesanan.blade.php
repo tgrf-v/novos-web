@@ -2999,6 +2999,9 @@ function pemesananForm(catalogProduct = null, userAddresses = [], hasOrders = tr
             if (this.selectedCategoryId) {
                 formData.append('category_id', this.selectedCategoryId);
             }
+            if (this.katalogProductId) {
+                formData.append('product_id', this.katalogProductId);
+            }
 
             // Add-ons & MOQ payload
             const addonsPayload = this.getAddonsPayload();

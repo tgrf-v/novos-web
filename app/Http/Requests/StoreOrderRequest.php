@@ -60,6 +60,7 @@ class StoreOrderRequest extends FormRequest
             'address_id'       => 'nullable|exists:customer_addresses,id,user_id,' . $this->user()?->id,
             'phone'            => 'required|string|max:20',
             'category_id'      => 'nullable|exists:categories,id',
+            'product_id'       => 'nullable|exists:products,id',
         ];
     }
 }
