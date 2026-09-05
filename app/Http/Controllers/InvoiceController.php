@@ -42,7 +42,7 @@ class InvoiceController extends Controller
         $subtotal = (float) $order->total_price;
 
         // DP yang sudah dikonfirmasi admin (success)
-        $dpPaid = $payment && $payment->status === 'lunas'
+        $dpPaid = $payment && $payment->status === 'success'
             ? (float) ($payment->dp_amount ?? 0)
             : 0;
 
@@ -178,7 +178,7 @@ class InvoiceController extends Controller
         ]);
 
         // Tentukan status berdasarkan apakah DP sudah mencukupi pelunasan
-        $payment->status = $payment->dp_amount >= $payment->amount ? 'lunas' : 'pending';
+        $payment->status = $payment->dp_amount >= $payment->amount ? 'success' : 'pending';
 
         if (!$payment->exists) {
             $payment->save();
