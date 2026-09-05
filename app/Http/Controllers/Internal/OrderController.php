@@ -355,12 +355,20 @@ class OrderController extends Controller
             $stepDates['pelunasan'] ??= $order->payment?->paid_at?->format('j M Y');
         }
 
+        // Jika pesanan sudah di tahap akhir (selesai), tahap terakhir dianggap selesai
+        $isFinalStage = is_int($currentIdx) && $currentIdx === array_search('selesai', $stepOrder);
+
         $steps = [];
         foreach ($stepOrder as $idx => $status) {
             $done = $currentIdx !== false && $idx < $currentIdx;
             $current = $currentIdx !== false && $idx === $currentIdx;
 
             if ($paymentLunas && $status === 'pelunasan') {
+                $done = true;
+                $current = false;
+            }
+
+            if ($isFinalStage && $status === 'selesai') {
                 $done = true;
                 $current = false;
             }

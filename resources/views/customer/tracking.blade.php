@@ -309,15 +309,19 @@ function trackingForm() {
             }
             const stageOrder = ['menunggu_pembayaran', 'dikonfirmasi', 'di_design', 'diproduksi', 'pelunasan', 'selesai'];
             const currentIdx = stageOrder.indexOf(currentStageKey);
+            // Tahap terakhir yang tercapai dianggap selesai (mis. pesanan selesai)
+            const reachedFinal = currentIdx === stageOrder.length - 1;
 
             return stageDefs.map((s, i) => {
                 const stageIdx = stageOrder.indexOf(s.key);
+                const atCurrent = stageIdx === currentIdx;
                 // Tahap Pelunasan dianggap selesai begitu pembayaran sudah lunas/dilunasi
                 const paidAhead = paymentLunas && s.key === 'pelunasan' && stageIdx > currentIdx;
+                const finalDone = reachedFinal && atCurrent;
                 return {
                     ...s,
-                    done: stageIdx < currentIdx || paidAhead,
-                    active: stageIdx === currentIdx && !paidAhead,
+                    done: stageIdx < currentIdx || paidAhead || finalDone,
+                    active: atCurrent && !paidAhead && !finalDone,
                     pending: stageIdx > currentIdx && !paidAhead
                 };
             });
@@ -326,7 +330,7 @@ function trackingForm() {
         get progressPercent() {
             const doneCount = this.stages.filter(s => s.done).length;
             const total = this.stages.length - 1;
-            return total > 0 ? (doneCount / total) * 100 : 0;
+            return total > 0 ? Math.min(100, (doneCount / total) * 100) : 0;
         },
 
         get progressReady() {
