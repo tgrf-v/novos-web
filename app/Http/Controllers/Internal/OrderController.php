@@ -350,13 +350,26 @@ class OrderController extends Controller
             }
         }
 
+        $paymentLunas = $order->payment && $order->payment->status === 'success';
+        if ($paymentLunas) {
+            $stepDates['pelunasan'] ??= $order->payment?->paid_at?->format('j M Y');
+        }
+
         $steps = [];
         foreach ($stepOrder as $idx => $status) {
+            $done = $currentIdx !== false && $idx < $currentIdx;
+            $current = $currentIdx !== false && $idx === $currentIdx;
+
+            if ($paymentLunas && $status === 'pelunasan') {
+                $done = true;
+                $current = false;
+            }
+
             $steps[] = [
                 'label'   => $stepLabels[$status],
                 'date'    => $stepDates[$status] ?? null,
-                'done'    => $currentIdx !== false && $idx < $currentIdx,
-                'current' => $currentIdx !== false && $idx === $currentIdx,
+                'done'    => $done,
+                'current' => $current,
             ];
         }
 

@@ -208,7 +208,7 @@ function trackingForm() {
         animateProgress: false,
         shared: @json($shared ?? false),
         shareUrl: @json($shareUrl ?? null),
-        order: @json($orderData ?? null) || { id: '', date: '', status: 'pending' },
+        order: @json($orderData ?? null) || { id: '', date: '', status: 'pending', payment_status: 'pending' },
 
         async fetchOrder() {
             const q = this.searchQuery.trim();
@@ -300,17 +300,25 @@ function trackingForm() {
                 'selesai': 'selesai'
             };
 
-            const currentStageKey = statusToStageMap[this.order.status] || 'menunggu_pembayaran';
+            const paymentLunas = this.order.payment_status === 'lunas';
+
+            let currentStageKey = statusToStageMap[this.order.status] || 'menunggu_pembayaran';
+            // Pembayaran sudah lunas sejak awal: pelunasan dilewati, langsung selesai
+            if (paymentLunas && currentStageKey === 'pelunasan') {
+                currentStageKey = 'selesai';
+            }
             const stageOrder = ['menunggu_pembayaran', 'dikonfirmasi', 'di_design', 'diproduksi', 'pelunasan', 'selesai'];
             const currentIdx = stageOrder.indexOf(currentStageKey);
 
             return stageDefs.map((s, i) => {
                 const stageIdx = stageOrder.indexOf(s.key);
+                // Tahap Pelunasan dianggap selesai begitu pembayaran sudah lunas/dilunasi
+                const paidAhead = paymentLunas && s.key === 'pelunasan' && stageIdx > currentIdx;
                 return {
                     ...s,
-                    done: stageIdx < currentIdx,
-                    active: stageIdx === currentIdx,
-                    pending: stageIdx > currentIdx
+                    done: stageIdx < currentIdx || paidAhead,
+                    active: stageIdx === currentIdx && !paidAhead,
+                    pending: stageIdx > currentIdx && !paidAhead
                 };
             });
         },
