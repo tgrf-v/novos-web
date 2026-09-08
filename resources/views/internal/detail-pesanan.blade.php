@@ -65,9 +65,9 @@ if (!empty($order['item_details'])) {
         $sz = strtoupper(trim($detail['size'] ?? ''));
         $modelLengan = strtolower(trim($detail['model_lengan'] ?? ''));
         $isLong = str_contains($modelLengan, 'long') || str_contains($modelLengan, 'panjang');
-        
+
         $model = $isLong ? 'long' : 'short';
-        
+
         if (in_array($sz, $dewasaSizes)) {
             $sizingGrid['dewasa'][$model][$sz]++;
         } elseif (in_array($sz, $anakSizes)) {
@@ -89,18 +89,18 @@ $majoritySpecs = [];
 if (!empty($order['item_details'])) {
     $fields = [
         'material' => 'material',
-        'collar_style' => 'collar_style', 
+        'collar_style' => 'collar_style',
         'jenis_potongan' => 'jenis_potongan',
         'lengan_jahitan' => 'lengan_jahitan',
     ];
-    
+
     // Add dynamic customization fields from attributes_schema
     if (!empty($attributesSchema)) {
         foreach ($attributesSchema as $attr) {
             $fields[$attr['id']] = $attr['id'];
         }
     }
-    
+
     foreach ($fields as $fieldKey => $fieldName) {
         $counts = [];
         foreach ($order['item_details'] as $detail) {
@@ -116,13 +116,13 @@ if (!empty($order['item_details'])) {
             } else {
                 $val = $detail['customizations'][$fieldKey] ?? null;
             }
-            
+
             if ($val) {
                 $val = trim($val);
                 $counts[$val] = ($counts[$val] ?? 0) + 1;
             }
         }
-        
+
         if (!empty($counts)) {
             arsort($counts);
             $majoritySpecs[$fieldKey] = [
@@ -313,7 +313,7 @@ if (!empty($order['item_details'])) {
                 <div><span class="text-gray-500 text-xs">Nama Artikel</span><div class="font-medium text-gray-900" :class="{ 'text-gray-400 italic': !form.nama_artikel }" x-text="form.nama_artikel || 'Belum diisi'">{{ $order['product']['nama_artikel'] ?? '-' }}</div></div>
                 <div><span class="text-gray-500 text-xs">Nama Pemesan</span><div class="font-medium text-gray-900" x-text="form.nama_pemesan || '-'">{{ $order['product']['nama_pemesan'] ?? '-' }}</div></div>
                 <div><span class="text-gray-500 text-xs">Detail Sponsor</span><div class="font-medium text-gray-900" x-text="form.detail_sponsor || '-'">{{ $order['product']['detail_sponsor'] ?? '-' }}</div></div>
-                
+
                 {{-- Majority-based Spesifikasi Jersey --}}
                 @php
                     $getMajority = function($key, $fallback = '-') use ($majoritySpecs, $order) {
@@ -329,7 +329,7 @@ if (!empty($order['item_details'])) {
                         return $order['product'][$productKey] ?? $fallback;
                     };
                 @endphp
-                
+
                 @if($getMajority('material') !== '-')
                 <div><span class="text-gray-500 text-xs">Bahan</span><div class="font-medium text-gray-900">{{ $getMajority('material') }}</div></div>
                 @endif
@@ -342,7 +342,7 @@ if (!empty($order['item_details'])) {
                 @if($getMajority('lengan_jahitan') !== '-')
                 <div><span class="text-gray-500 text-xs">Lengan & Jahitan</span><div class="font-medium text-gray-900">{{ $getMajority('lengan_jahitan') }}</div></div>
                 @endif
-                
+
                 {{-- Dynamic customization attributes (majority) --}}
                 @if(!empty($attributesSchema))
                     @foreach($attributesSchema as $attr)
@@ -354,7 +354,7 @@ if (!empty($order['item_details'])) {
                         @endif
                     @endforeach
                 @endif
-                
+
                 <div><span class="text-gray-500 text-xs">Prioritas</span><div class="font-medium" :class="{'text-green-600 font-semibold': form.priority === 'normal', 'text-orange-600 font-semibold': form.priority === 'express', 'text-red-600 font-bold': form.priority === 'super_express'}" x-text="form.priority === 'express' ? 'Express' : form.priority === 'super_express' ? 'Super Express' : 'Normal'">{{ $order['product']['priority'] ?? 'normal' }}</div></div>
                 <div><span class="text-gray-500 text-xs">Tanggal Masuk</span><div class="font-medium text-gray-900">{{ $order['tanggal_masuk'] }}</div></div>
                 <div><span class="text-gray-500 text-xs">Deadline</span><div class="font-medium text-red-600">{{ $order['deadline'] }}</div></div>
@@ -823,7 +823,7 @@ if (!empty($order['item_details'])) {
                         <svg class="w-4 h-4 text-[#1a237e]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                         Surat Perintah Kerja (SPK) — Produksi
                     </h3>
-                    
+
                     {{-- SPK Download Button --}}
                     <a href="{{ route('staf.pesanan.export-spk', $order['order_id']) }}" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition-all cursor-pointer">
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
@@ -955,7 +955,7 @@ if (!empty($order['item_details'])) {
                     <svg class="w-4 h-4 text-[#1a237e]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
                     Sponsor & Patch Final
                 </h3>
-                
+
                 <template x-if="sponsorFiles.length > 0">
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
                         <template x-for="(file, idx) in sponsorFiles" :key="file.path">
@@ -1001,10 +1001,10 @@ if (!empty($order['item_details'])) {
                 <span class="text-gray-500">DP Dibayar</span>
                 <span class="font-semibold text-green-600" x-text="dpDisplay">Rp {{ number_format($order['payment']['dp_amount'] ?? 0, 0, ',', '.') }}</span>
             </div>
-            
+
             <div class="flex justify-between text-sm mt-1">
                 <span class="text-gray-500">Sisa Bayar</span>
-                <span class="font-bold text-gray-900" x-text="sisaBayarDisplay">Rp {{ number_format(max(0, $order['payment']['total'] - ($order['payment']['dp_amount'] ?? 0)), 0, ',', '.') }}</span>
+                <span class="font-bold text-gray-900" x-text="sisaBayarDisplay">Rp {{ number_format(($order['payment']['status'] ?? '') === 'lunas' ? 0 : max(0, ($order['payment']['total'] ?? 0) - ($order['payment']['dp_amount'] ?? 0)), 0, ',', '.') }}</span>
             </div>
 
             {{-- Form Input DP (Hanya Admin / Super Admin / Manager) --}}
@@ -1012,7 +1012,7 @@ if (!empty($order['item_details'])) {
             <div class="mt-3 pt-3 border-t border-gray-100">
                 <label class="block text-xs font-semibold text-gray-700 mb-1">Set Nominal DP (Rp)</label>
                 <div class="flex gap-1.5">
-                    <input type="number" x-model="dpAmount" placeholder="Contoh: 50000" 
+                    <input type="number" x-model="dpAmount" placeholder="Contoh: 50000"
                         class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#1a237e]/30">
                     <button @click="saveDp()" :disabled="savingDp"
                         class="px-3 py-1.5 bg-[#1a237e] text-white text-xs font-bold rounded-lg hover:bg-[#283593] transition-colors flex items-center justify-center shrink-0">
@@ -1078,13 +1078,20 @@ if (!empty($order['item_details'])) {
             <div class="mt-3 pt-3 border-t border-gray-100 space-y-2">
                 @if($rawStatus === 'menunggu_pembayaran')
                 <button @click="validateDp()" :disabled="loading"
-                    class="w-full py-2.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-700 text-white cursor-pointer">
+                    class="w-full py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 bg-[#1a237e] hover:bg-[#283593] text-white cursor-pointer shadow-sm">
                     <svg x-show="loading" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
                     Validasi Pembayaran (DP)
                 </button>
+                <button @click="validateDirectFullPayment()" :disabled="loading"
+                    class="w-full py-2.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-700 text-white cursor-pointer shadow-sm">
+                    <svg x-show="loading" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    Validasi Langsung Lunas
+                </button>
+                <p class="text-[11px] text-gray-400 text-center leading-tight">Gunakan jika customer membayar penuh tanpa DP.</p>
                 @else
                 <button @click="validatePayment('success')" :disabled="loading"
-                    class="w-full py-2.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-700 text-white cursor-pointer">
+                    class="w-full py-2.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-700 text-white cursor-pointer shadow-sm">
                     <svg x-show="loading" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
                     Validasi Pembayaran (Lunas)
                 </button>
@@ -1217,6 +1224,7 @@ function paymentSection() {
             return isNaN(val) || val === 0 ? 'Rp 0' : 'Rp ' + val.toLocaleString('id-ID');
         },
         get sisaBayar() {
+            if ('{{ $order['payment']['status'] ?? '' }}' === 'lunas') return 0;
             const dp = parseInt(this.dpAmount);
             return isNaN(dp) ? this.paymentTotal : Math.max(0, this.paymentTotal - dp);
         },
@@ -1290,6 +1298,55 @@ function paymentSection() {
                 const data = await res.json();
                 if (data.success) {
                     Notify.success('Pembayaran DP berhasil divalidasi!', 'Berhasil!');
+                    setTimeout(() => location.reload(), 1200);
+                } else {
+                    Notify.error(data.message || 'Terjadi kesalahan.');
+                }
+            } catch (e) {
+                Notify.error('Terjadi kesalahan sistem.');
+            } finally {
+                this.loading = false;
+            }
+        },
+        async validateDirectFullPayment() {
+            if (this.loading) return;
+
+            const totalFormatted = 'Rp ' + (this.paymentTotal || 0).toLocaleString('id-ID');
+            const result = await Swal.fire({
+                title: 'Validasi Pembayaran Lunas Penuh?',
+                html: `
+                    <div class="text-sm text-gray-600 text-center space-y-2 mt-2">
+                        <p>Total tagihan: <strong class="text-gray-900 text-base">${totalFormatted}</strong></p>
+                        <p class="text-xs text-gray-500">Pesanan akan otomatis berstatus <strong>Dikonfirmasi</strong> dan pembayaran ditandai <strong>LUNAS</strong> tanpa perlu mengisi nominal DP.</p>
+                    </div>
+                `,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#16a34a',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Ya, Pembayaran Sudah Lunas',
+                cancelButtonText: 'Batal'
+            });
+
+            if (!result.isConfirmed) return;
+
+            this.loading = true;
+            try {
+                const res = await fetch('{{ route("staf.pesanan.payment-status", $order["order_id"]) }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        status: 'success',
+                        notes: 'Pembayaran langsung lunas (tanpa DP)'
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    Notify.success('Pembayaran Lunas berhasil divalidasi!', 'Berhasil!');
                     setTimeout(() => location.reload(), 1200);
                 } else {
                     Notify.error(data.message || 'Terjadi kesalahan.');
