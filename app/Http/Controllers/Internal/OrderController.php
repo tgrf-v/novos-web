@@ -737,24 +737,53 @@ class OrderController extends Controller
         }
 
         DB::transaction(function () use ($payment, $newStatus, $request, $order) {
-            $payment->update([
-                'status' => $newStatus,
+            $totalAmount = (float) (($payment->amount && $payment->amount > 0) ? $payment->amount : ($order->total_price ?? 0));
+            $paymentData = [
+                'status'  => $newStatus,
                 'paid_at' => $newStatus === 'success' ? now() : $payment->paid_at,
-            ]);
+            ];
+
+            if ($newStatus === 'success') {
+                $paymentData['amount'] = $totalAmount;
+                $paymentData['dp_amount'] = $totalAmount;
+            }
+
+            $payment->update($paymentData);
 
             $historyStatus = $order->status;
 
-            if ($newStatus === 'success' && $order->status === 'pelunasan') {
-                $order->update(['status' => 'selesai']);
-                $historyStatus = 'selesai';
+            if ($newStatus === 'success') {
+                if ($order->status === 'menunggu_pembayaran') {
+                    $order->update([
+                        'status'       => 'dikonfirmasi',
+                        'confirmed_at' => now(),
+                    ]);
+                    $historyStatus = 'dikonfirmasi';
+                } elseif ($order->status === 'pelunasan') {
+                    $order->update(['status' => 'selesai']);
+                    $historyStatus = 'selesai';
+                }
+            }
+
+            $historyNote = $request->notes;
+            if (empty($historyNote)) {
+                if ($newStatus === 'success') {
+                    if ($historyStatus === 'selesai') {
+                        $historyNote = 'Pelunasan divalidasi, pesanan selesai.';
+                    } elseif ($historyStatus === 'dikonfirmasi') {
+                        $historyNote = 'Pembayaran langsung Lunas divalidasi, pesanan dikonfirmasi.';
+                    } else {
+                        $historyNote = 'Pembayaran divalidasi (Lunas).';
+                    }
+                } else {
+                    $historyNote = 'Pembayaran ditolak: ' . ($request->notes ?? '-');
+                }
             }
 
             $order->statusHistories()->create([
                 'status'     => $historyStatus,
                 'changed_by' => auth()->id(),
-                'notes'      => $newStatus === 'success'
-                    ? ($historyStatus === 'selesai' ? 'Pelunasan divalidasi, pesanan selesai.' : 'Pembayaran divalidasi (Lunas)')
-                    : 'Pembayaran ditolak: ' . ($request->notes ?? '-'),
+                'notes'      => $historyNote,
             ]);
 
         });
@@ -763,7 +792,9 @@ class OrderController extends Controller
         $msg = $newStatus === 'success'
             ? ($order->status === 'selesai'
                 ? 'Pelunasan pesanan ' . $order->order_number . ' telah divalidasi. Pesanan Anda telah selesai!'
-                : 'Pembayaran pesanan ' . $order->order_number . ' telah divalidasi.')
+                : ($order->status === 'dikonfirmasi'
+                    ? 'Pembayaran lunas pesanan ' . $order->order_number . ' telah divalidasi. Pesanan Anda telah dikonfirmasi.'
+                    : 'Pembayaran pesanan ' . $order->order_number . ' telah divalidasi.'))
             : 'Pembayaran pesanan ' . $order->order_number . ' ditolak. ' . ($request->notes ?? '');
 
         Notification::sendToCustomer(
@@ -1319,15 +1350,15 @@ class OrderController extends Controller
         // ── IMAGES BOX SECTION ──
         $logoPath = $order->designRequest?->logo;
         $designFiles = $order->designRequest?->design_files ?? [];
- 
+
         $logoPaths = [];
         $refPaths = [];
- 
+
         if ($designFiles) {
             foreach ($designFiles as $f) {
                 $path = $f['path'] ?? null;
                 if (!$path) continue;
- 
+
                 $role = $f['role'] ?? null;
                 if ($role) {
                     if ($role === 'logo') {
@@ -1345,12 +1376,12 @@ class OrderController extends Controller
                 }
             }
         }
- 
+
         // Fallback: If logoPaths is empty but logoPath is set, add it
         if (empty($logoPaths) && $logoPath) {
             $logoPaths[] = $logoPath;
         }
- 
+
         if (!empty($logoPaths) || !empty($refPaths)) {
             $currentRow += 2;
             $sheet->setCellValue('A' . $currentRow, 'REFERENSI DESAIN & LOGO');
@@ -1358,31 +1389,31 @@ class OrderController extends Controller
             $sheet->getStyle('A' . $currentRow . ':J' . $currentRow)->applyFromArray($styleHeader);
             $sheet->getRowDimension($currentRow)->setRowHeight(22);
             $currentRow++;
- 
+
             // Labels Row
             $labelRow = $currentRow;
             $sheet->setCellValue('A' . $labelRow, 'Logo Tim');
             $sheet->mergeCells('A' . $labelRow . ':D' . $labelRow);
             $sheet->getStyle('A' . $labelRow . ':D' . $labelRow)->applyFromArray($styleSubHeader);
- 
+
             $sheet->setCellValue('F' . $labelRow, 'Referensi Desain');
             $sheet->mergeCells('F' . $labelRow . ':J' . $labelRow);
             $sheet->getStyle('F' . $labelRow . ':J' . $labelRow)->applyFromArray($styleSubHeader);
             $sheet->getRowDimension($labelRow)->setRowHeight(20);
             $currentRow++;
- 
+
             // Image Box Row (11 rows height)
             $imageStartRow = $currentRow;
             $sheet->mergeCells('A' . $imageStartRow . ':D' . ($imageStartRow + 10));
             $sheet->getStyle('A' . $imageStartRow . ':D' . ($imageStartRow + 10))->applyFromArray($borderBox);
- 
+
             $sheet->mergeCells('F' . $imageStartRow . ':J' . ($imageStartRow + 10));
             $sheet->getStyle('F' . $imageStartRow . ':J' . ($imageStartRow + 10))->applyFromArray($borderBox);
- 
+
             for ($r = $imageStartRow; $r <= $imageStartRow + 10; $r++) {
                 $sheet->getRowDimension($r)->setRowHeight(18);
             }
- 
+
             // Draw Logo Tim inside A:D box
             $numLogos = count($logoPaths);
             if ($numLogos === 1) {
@@ -1428,7 +1459,7 @@ class OrderController extends Controller
                     }
                 }
             }
- 
+
             // Draw Referensi Desain inside F:J box
             $numRefs = count($refPaths);
             if ($numRefs === 1) {
@@ -1474,7 +1505,7 @@ class OrderController extends Controller
                     }
                 }
             }
- 
+
             $currentRow = $imageStartRow + 11;
         }
         $leftMaxRow = $currentRow;
@@ -2564,13 +2595,13 @@ class OrderController extends Controller
         ]);
 
         $itemsData = $request->input('items');
-        
+
         DB::transaction(function() use ($itemsData, $order) {
             $totalItemPrice = 0;
-            
+
             foreach ($itemsData as $item) {
                 $detail = OrderItemDetail::findOrFail($item['id']);
-                
+
                 $rowCustom = $item['customizations'] ?? $detail->customizations ?? [];
                 // Sync model_lengan with customizations fallback
                 $modelLengan = $item['model_lengan'] ?? $rowCustom['lengan_jahitan'] ?? $rowCustom['lengan'] ?? $detail->model_lengan;
@@ -2585,7 +2616,7 @@ class OrderController extends Controller
                 ]);
                 $totalItemPrice += (float) ($item['price'] ?? 0);
             }
-            
+
             // Prioritas fee
             $prioritas = $order->designRequest?->priority ?? 'normal';
             $biayaPrioritas = match ($prioritas) {
@@ -2593,15 +2624,15 @@ class OrderController extends Controller
                 'super_express' => 150000.0,
                 default => 0.0,
             };
-            
+
             $newTotalPrice = $totalItemPrice + $biayaPrioritas;
             $totalQty = count($itemsData);
-            
+
             // Update Order total_price
             $order->update([
                 'total_price' => $newTotalPrice
             ]);
-            
+
             // Update OrderItem subtotal/price per item if single
             $singleItem = $order->orderItems()->first();
             if ($singleItem) {
@@ -2611,7 +2642,7 @@ class OrderController extends Controller
                     'subtotal' => $totalItemPrice,
                 ]);
             }
-            
+
             // Update related payment amount
             if ($order->payment) {
                 $order->payment->update([
