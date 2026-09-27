@@ -1100,7 +1100,74 @@ if (!empty($order['item_details'])) {
             @endif
         </div>
 
+
+        {{-- Kelola File Desain (hanya tampil jika ada file SPK dari tim design) --}}
+        @php
+            $spkFilesList = collect($order['design_files'] ?? [])->filter(fn($f) => in_array($f['role'] ?? '', $spkRoles))->values()->toArray();
+            $canManageDesignFiles = in_array($role, ['Design', 'Super Admin', 'Manager', 'Admin']);
+        @endphp
+        @if($canManageDesignFiles && count($spkFilesList) > 0)
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden"
+             x-data="designFileManager()"
+             x-init="init()">
+            <div class="px-5 py-3.5 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+                <h3 class="font-semibold text-gray-800 text-sm flex items-center gap-2">
+                    <svg class="w-4 h-4 text-[#1a237e]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    Kelola File Desain
+                </h3>
+                <span class="text-xs text-gray-400" x-text="files.length + ' file'"></span>
+            </div>
+            <div class="divide-y divide-gray-100">
+                <template x-if="files.length === 0">
+                    <p class="text-xs text-gray-400 text-center py-5">Semua file sudah dihapus.</p>
+                </template>
+                <template x-for="(file, idx) in files" :key="file.path || idx">
+                    <div class="flex items-center gap-3 px-4 py-3 group hover:bg-gray-50 transition-colors">
+                        {{-- Thumbnail / Icon --}}
+                        <div class="shrink-0 w-10 h-10 rounded-lg border border-gray-200 overflow-hidden bg-gray-100 flex items-center justify-center cursor-pointer"
+                             @click="previewFile(file)">
+                            <template x-if="file.mime && file.mime.startsWith('image/')">
+                                <img :src="file.url" class="w-full h-full object-cover">
+                            </template>
+                            <template x-if="!file.mime || !file.mime.startsWith('image/')">
+                                <svg class="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                            </template>
+                        </div>
+
+                        {{-- Info --}}
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-medium text-gray-800 truncate" x-text="file.name"></p>
+                            <p class="text-[10px] text-gray-400 capitalize" x-text="(file.role || '-').replace(/_/g, ' ')"></p>
+                        </div>
+
+                        {{-- Actions --}}
+                        <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                            {{-- Replace --}}
+                            <label :for="'dp-replace-' + idx"
+                                   class="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+                                   title="Ganti file">
+                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                            </label>
+                            <input type="file" :id="'dp-replace-' + idx"
+                                   class="sr-only"
+                                   accept="image/*,.pdf,.cdr,.svg,.ai,.eps,.zip,.rar"
+                                   @change="replaceFile($event, file, idx)">
+
+                            {{-- Delete --}}
+                            <button class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                    title="Hapus file"
+                                    @click="deleteFile(file, idx)">
+                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+        @endif
+
         {{-- Update Status --}}
+
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5" x-data="updateStatusSection()" x-init="init()">
             <h3 class="font-semibold text-gray-900 mb-4 text-sm">Update Status</h3>
             <template x-if="loading">
@@ -1209,6 +1276,96 @@ function detailPesananApp() {
         },
         get sponsorFiles() {
             return this.designFiles.filter(f => f.role === 'sponsor');
+        },
+    };
+}
+
+
+function designFileManager() {
+    return {
+        files: @json($spkFilesList ?? []),
+        orderId: '{{ $order['order_id'] }}',
+
+        init() {},
+
+        previewFile(file) {
+            if (file.mime && file.mime.startsWith('image/')) {
+                window.openPhotoSwipe?.([{ path: file.url, name: file.name }], 0);
+            } else {
+                window.open(file.url, '_blank');
+            }
+        },
+
+        deleteFile(file, idx) {
+            Swal.fire({
+                title: 'Hapus File?',
+                html: `File <strong>${file.name}</strong> akan dihapus secara permanen.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Ya, Hapus',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+            }).then(result => {
+                if (!result.isConfirmed) return;
+
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                const fd = new FormData();
+                fd.append('path', file.path);
+                fd.append('_method', 'DELETE');
+
+                fetch(`/staf/design/${this.orderId}/file`, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: fd,
+                })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.success) {
+                        this.files.splice(idx, 1);
+                        Notify.success('File berhasil dihapus.');
+                    } else {
+                        Notify.error(res.message || 'Gagal menghapus file.');
+                    }
+                })
+                .catch(() => Notify.error('Koneksi gagal.'));
+            });
+        },
+
+        replaceFile(event, file, idx) {
+            const newFile = event.target.files[0];
+            if (!newFile) return;
+
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            const fd = new FormData();
+            fd.append('old_path', file.path);
+            fd.append('file', newFile);
+
+            Notify.info('Mengganti file...');
+
+            fetch(`/staf/design/${this.orderId}/file/replace`, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd,
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    this.files[idx] = {
+                        ...this.files[idx],
+                        name: newFile.name,
+                        url: res.new_path,
+                        mime: newFile.type,
+                    };
+                    this.files = [...this.files];
+                    Notify.success('File berhasil diganti.');
+                } else {
+                    Notify.error(res.message || 'Gagal mengganti file.');
+                }
+                event.target.value = '';
+            })
+            .catch(() => { Notify.error('Koneksi gagal.'); event.target.value = ''; });
         },
     };
 }
