@@ -51,6 +51,8 @@ Route::get('/daftar-pesanan/export', [OrderController::class, 'exportDaftarPesan
 
         Route::get('/design', [DesignController::class, 'index'])->name('design');
         Route::post('/design/update/{order:order_number}', [DesignController::class, 'updateStatus'])->name('design.update');
+        Route::delete('/design/{order:order_number}/file', [DesignController::class, 'deleteDesignFile'])->name('design.delete-file');
+        Route::post('/design/{order:order_number}/file/replace', [DesignController::class, 'replaceDesignFile'])->name('design.replace-file');
 
         Route::get('/produksi', [ProductionController::class, 'index'])->name('produksi');
         Route::post('/produksi/update/{order:order_number}', [ProductionController::class, 'updateStatus'])->name('produksi.update');

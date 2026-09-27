@@ -461,6 +461,60 @@
                             </div>
                         </div>
 
+                        {{-- File Desain Tersimpan --}}
+                        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden" x-show="selectedOrder?.design_files_data?.length > 0">
+                            <div class="px-5 py-3.5 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+                                <h4 class="font-semibold text-gray-800 text-sm flex items-center gap-2">
+                                    <i data-lucide="layers" class="w-4 h-4 text-[#1a237e]"></i>
+                                    File Desain Tersimpan
+                                </h4>
+                                <span class="text-xs text-gray-400" x-text="designFilesData.length + ' file'"></span>
+                            </div>
+                            <div class="divide-y divide-gray-100">
+                                <template x-for="(file, idx) in designFilesData" :key="file.path">
+                                    <div class="flex items-center gap-3 px-4 py-3 group hover:bg-gray-50 transition-colors">
+                                        {{-- Thumbnail / Icon --}}
+                                        <div class="shrink-0 w-10 h-10 rounded-lg border border-gray-200 overflow-hidden bg-gray-100 flex items-center justify-center cursor-pointer"
+                                             @click="file.type && file.type.startsWith('image') ? openPhotoSwipeDesign([file.url], 0) : window.open(file.url, '_blank')">
+                                            <template x-if="file.type && file.type.startsWith('image')">
+                                                <img :src="file.url" class="w-full h-full object-cover">
+                                            </template>
+                                            <template x-if="!file.type || !file.type.startsWith('image')">
+                                                <i data-lucide="file-text" class="w-5 h-5 text-gray-400"></i>
+                                            </template>
+                                        </div>
+
+                                        {{-- Info --}}
+                                        <div class="flex-1 min-w-0">
+                                            <p class="text-xs font-medium text-gray-800 truncate" x-text="file.name"></p>
+                                            <p class="text-[10px] text-gray-400 capitalize" x-text="file.role?.replace(/_/g, ' ')"></p>
+                                        </div>
+
+                                        {{-- Actions --}}
+                                        <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                                            {{-- Replace --}}
+                                            <label :for="'replace-file-' + idx"
+                                                   class="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+                                                   title="Ganti file">
+                                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                            </label>
+                                            <input type="file" :id="'replace-file-' + idx"
+                                                   class="sr-only"
+                                                   accept="image/*,.pdf,.cdr,.svg,.ai,.eps,.zip,.rar"
+                                                   @change="replaceDesignFile($event, file, idx)">
+
+                                            {{-- Delete --}}
+                                            <button class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                                    title="Hapus file"
+                                                    @click.stop="deleteDesignFile(file, idx)">
+                                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
                     </div>
                 </div>
                 </div>
@@ -480,6 +534,7 @@ function designApp() {
         updateStatus: '',
         mobileTab: 'info',
         pondRefs: {},
+        designFilesData: [],
 
         orders: @json($orders),
 
@@ -488,6 +543,7 @@ function designApp() {
             this.updateStatus = '';
             this.mobileTab = 'info';
             this.isItemsExpanded = false;
+            this.designFilesData = order.design_files_data ? [...order.design_files_data] : [];
             this.isDetailOpen = true;
 
             setTimeout(() => {
@@ -672,6 +728,85 @@ function designApp() {
             if (imageFiles.length && window.openPhotoSwipe) {
                 window.openPhotoSwipe(imageFiles, index);
             }
+        },
+
+        deleteDesignFile(file, idx) {
+            Swal.fire({
+                title: 'Hapus File?',
+                html: `File <strong>${file.name}</strong> akan dihapus secara permanen.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Ya, Hapus',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+            }).then(result => {
+                if (!result.isConfirmed) return;
+
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                const fd = new FormData();
+                fd.append('path', file.path);
+                fd.append('_method', 'DELETE');
+
+                fetch(`/staf/design/${this.selectedOrder.order_id}/file`, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: fd,
+                })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.success) {
+                        this.designFilesData.splice(idx, 1);
+                        // Sync ke orders array
+                        const orderIdx = this.orders.findIndex(o => o.id === this.selectedOrder.id);
+                        if (orderIdx !== -1) this.orders[orderIdx].design_files_data = [...this.designFilesData];
+                        Notify.success('File berhasil dihapus.');
+                    } else {
+                        Notify.error(res.message || 'Gagal menghapus file.');
+                    }
+                })
+                .catch(() => Notify.error('Koneksi gagal.'));
+            });
+        },
+
+        replaceDesignFile(event, file, idx) {
+            const newFile = event.target.files[0];
+            if (!newFile) return;
+
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            const fd = new FormData();
+            fd.append('old_path', file.path);
+            fd.append('file', newFile);
+
+            Notify.info('Mengganti file...');
+
+            fetch(`/staf/design/${this.selectedOrder.order_id}/file/replace`, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd,
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    this.designFilesData[idx] = {
+                        ...this.designFilesData[idx],
+                        name: newFile.name,
+                        url: res.new_path,
+                        type: newFile.type,
+                    };
+                    this.designFilesData = [...this.designFilesData];
+                    // Sync ke orders array
+                    const orderIdx = this.orders.findIndex(o => o.id === this.selectedOrder.id);
+                    if (orderIdx !== -1) this.orders[orderIdx].design_files_data = [...this.designFilesData];
+                    Notify.success('File berhasil diganti.');
+                } else {
+                    Notify.error(res.message || 'Gagal mengganti file.');
+                }
+                // Reset input
+                event.target.value = '';
+            })
+            .catch(() => { Notify.error('Koneksi gagal.'); event.target.value = ''; });
         },
     }
 }

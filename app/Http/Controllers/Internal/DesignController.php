@@ -133,6 +133,13 @@ class DesignController extends Controller
                         $dr?->logo ? [asset('storage/' . $dr->logo)] : [],
                         collect($dr?->design_files ?? [])->map(fn($f) => asset('storage/' . $f['path']))->values()->toArray(),
                     ),
+                    'design_files_data' => collect($dr?->design_files ?? [])->map(fn($f) => [
+                        'name' => $f['name'] ?? basename($f['path']),
+                        'path' => $f['path'],
+                        'role' => $f['role'] ?? '-',
+                        'url'  => asset('storage/' . $f['path']),
+                        'type' => $f['type'] ?? 'image/',
+                    ])->values()->toArray(),
                     'history_notes'     => $historyNotes,
                     'item_details'      => $itemDetails,
                 ];
@@ -210,7 +217,7 @@ class DesignController extends Controller
 
         Notification::sendToAllStaff(
             'design_upload',
-            'Desain Siap — Menunggu SPK',
+            'Desain Siap â€” Menunggu SPK',
             "Desain untuk <strong>{$order->order_number}</strong> telah selesai dan menunggu persetujuan SPK oleh Admin.",
             [
                 'initials' => collect(explode(' ', $user->name))->map(fn($w) => substr($w, 0, 1))->take(2)->implode(''),
@@ -234,6 +241,106 @@ class DesignController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Desain berhasil diselesaikan. File telah dikirim ke SPK untuk ditinjau Admin.',
+        ]);
+    }
+
+    /**
+     * Hapus satu file dari design_files berdasarkan path-nya.
+     */
+    public function deleteDesignFile(Request $request, Order $order)
+    {
+        $user = auth()->user();
+
+        if (!in_array($user->role->name, ['Design', 'Super Admin', 'Manager'])) {
+            return response()->json(['success' => false, 'message' => 'Tidak memiliki izin.'], 403);
+        }
+
+        $request->validate(['path' => 'required|string']);
+
+        $targetPath = $request->input('path');
+
+        if (!$order->designRequest) {
+            return response()->json(['success' => false, 'message' => 'Data desain tidak ditemukan.'], 404);
+        }
+
+        $existingFiles = $order->designRequest->design_files ?? [];
+
+        // Cari file berdasarkan path
+        $filtered = array_values(array_filter($existingFiles, fn($f) => ($f['path'] ?? '') !== $targetPath));
+
+        if (count($filtered) === count($existingFiles)) {
+            return response()->json(['success' => false, 'message' => 'File tidak ditemukan.'], 404);
+        }
+
+        // Hapus dari storage
+        \Illuminate\Support\Facades\Storage::disk('public')->delete($targetPath);
+
+        $order->designRequest->update(['design_files' => $filtered]);
+
+        return response()->json([
+            'success'      => true,
+            'message'      => 'File berhasil dihapus.',
+            'design_files' => $filtered,
+        ]);
+    }
+
+    /**
+     * Ganti satu file dari design_files berdasarkan path lama.
+     */
+    public function replaceDesignFile(Request $request, Order $order)
+    {
+        $user = auth()->user();
+
+        if (!in_array($user->role->name, ['Design', 'Super Admin', 'Manager'])) {
+            return response()->json(['success' => false, 'message' => 'Tidak memiliki izin.'], 403);
+        }
+
+        $request->validate([
+            'old_path' => 'required|string',
+            'file'     => 'required|file|max:20480',
+        ]);
+
+        if (!$order->designRequest) {
+            return response()->json(['success' => false, 'message' => 'Data desain tidak ditemukan.'], 404);
+        }
+
+        $existingFiles = $order->designRequest->design_files ?? [];
+        $oldPath       = $request->input('old_path');
+
+        $index = null;
+        foreach ($existingFiles as $i => $f) {
+            if (($f['path'] ?? '') === $oldPath) {
+                $index = $i;
+                break;
+            }
+        }
+
+        if ($index === null) {
+            return response()->json(['success' => false, 'message' => 'File lama tidak ditemukan.'], 404);
+        }
+
+        // Hapus file lama dari storage
+        \Illuminate\Support\Facades\Storage::disk('public')->delete($oldPath);
+
+        // Upload file baru
+        $newFile = $request->file('file');
+        $newPath = $newFile->store('design-files/' . $order->order_number, 'public');
+
+        $existingFiles[$index] = [
+            'name' => $newFile->getClientOriginalName(),
+            'path' => $newPath,
+            'size' => $newFile->getSize(),
+            'type' => $newFile->getMimeType(),
+            'role' => $existingFiles[$index]['role'] ?? 'mockup_depan',
+        ];
+
+        $order->designRequest->update(['design_files' => array_values($existingFiles)]);
+
+        return response()->json([
+            'success'      => true,
+            'message'      => 'File berhasil diganti.',
+            'new_path'     => asset('storage/' . $newPath),
+            'design_files' => array_values($existingFiles),
         ]);
     }
 
@@ -326,3 +433,4 @@ class DesignController extends Controller
         return $counts['long'] > $counts['short'] ? 'long' : 'short';
     }
 }
+
