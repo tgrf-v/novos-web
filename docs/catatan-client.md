@@ -1,43 +1,23 @@
-# Catatan Client — Novos
+# Catatan Klien — Novos
 
-## Profil Bisnis
-- **Nama**: Novos
-- **Bisnis**: Custom jersey / konveksi
-- **Web**: Sistem pemesanan custom jersey online
+Dokumen lengkap dan acuan utama spesifikasi dapat dilihat pada [PRD.md](file:///d:/laragon/www/novos-web/docs/PRD.md).
 
-## Yang Sudah Dikonfirmasi Client
+## Profil Usaha
+- Nama: NOVOS (CV Merdeka Berdikari)
+- Bidang: Konveksi pakaian custom & jersey olahraga
+- Model Operasional: 100% Custom Order (Made-to-Order)
 
-- Hanya melayani **custom order** (bukan produk katalog siap pakai)
-- Pembayaran **manual (transfer bank)**
-- Ada fitur **Daily Mental Check & Micro Break** untuk menjaga kesehatan mental staf pengrajin jersi
-- Form desain berisi: identitas, logo, warna, motif, bahan, bentuk kerah
+## Keputusan Bisnis Terkonfirmasi
+- Pembayaran manual via Transfer Bank (BCA, Mandiri, BNI, BRI).
+- Skema pembayaran menggunakan Uang Muka (DP) dan Pelunasan sebelum pesanan dikirim. Persentase minimal DP bersifat dinamis dari Pengaturan Toko (saat ini 40%).
+- Penomoran pesanan berformat `NVS-YYYYMMDD-XXX` (contoh: `NVS-20260903-001`).
+- Multi-ukuran dan roster massal (Nama Pemain, Nomor Punggung, Size, Catatan Kustom) didukung penuh, termasuk impor via berkas Excel.
+- Pembatalan pesanan hanya boleh dilakukan oleh Admin atau Super Admin melalui pencatatan audit di `order_status_histories`.
+- Fitur Pelacakan Publik (Shared Token Tracking) disediakan agar pemesan dapat membagikan progres langsung kepada rekan tim tanpa perlu membuat akun login.
+- Fitur Kesehatan Kerja Staf (Daily Mental Check & Micro-Break) aktif untuk menjaga kebugaran dan kesejahteraan mental perajin konveksi.
 
-## Yang Telah Diputuskan
-
-- [x] Pembayaran dilakukan **setelah** customer ACC pesanan (bukan saat pesan pertama)
-- [x] Notifikasi via **in-app notification**, bukan email
-- [x] Pembatalan pesanan hanya oleh **Admin / Super Admin**, bukan oleh customer
-- [x] Format nomor pesanan: **NVS-YYYYMMDD-XXX** (contoh: NVS-20240601-001)
-- [x] Harga diinput **manual oleh Admin** per pesanan (base price Rp 85.000/pcs)
-- [x] Multi ukuran dalam satu pesanan **sudah didukung** (S, M, L, XL, XXL, XXXL)
-
-## Catatan Teknis
-
-- Stack: Laravel + Blade + Tailwind + DaisyUI
-- Auth: Laravel Breeze
-- Payment: Manual (Transfer Bank)
-- Pengolahan gambar menggunakan fungsi native bawaan Laravel Storage, dan Dashboard Admin/Staf dibangun kustom menggunakan Blade + Alpine.js (tanpa Filament/Livewire)
-- Database: MySQL via Laragon (lokal), migrasi ke server saat deploy
-
-## Prioritas Pengembangan
-
-1. Auth & Role (login semua role)
-2. Form pesanan customer
-3. Dashboard & kelola pesanan admin
-4. Flow status pesanan lengkap
-5. Chat per pesanan
-6. Pembayaran manual (transfer bank)
-7. Produksi & Design view
-8. Stress Test
-9. Laporan
-10. Deploy
+## Keputusan Teknis
+- Backend: Laravel 13 MVC murni dengan Eloquent relationship.
+- Frontend Admin & Pelanggan: Custom Blade + Tailwind CSS + DaisyUI + Alpine.js (tanpa Filament/Livewire).
+- Notifikasi: Sistem in-app notifications interaktif.
+- Dokumen Cetak: DomPDF untuk ekspor Invoice resmi dan Surat Perintah Kerja (SPK).
