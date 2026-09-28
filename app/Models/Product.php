@@ -60,6 +60,10 @@ class Product extends Model
         if (str_starts_with($img, 'http://') || str_starts_with($img, 'https://') || str_starts_with($img, 'data:')) {
             return $img;
         }
-        return asset('storage/' . ltrim($img, '/'));
+        $clean = ltrim($img, '/');
+        if (str_starts_with($clean, 'storage/')) {
+            $clean = substr($clean, 8);
+        }
+        return asset('storage/' . $clean);
     }
 }

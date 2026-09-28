@@ -24,8 +24,9 @@ class ProductController extends Controller
                     $images = $legacy;
                 }
 
-                $imgFront = !empty($images[0]) ? asset('storage/' . $images[0]) : null;
-                $imgBack  = !empty($images[1]) ? asset('storage/' . $images[1]) : null;
+                $images   = array_values(array_filter(array_map([$this, 'formatImageUrl'], $images)));
+                $imgFront = $images[0] ?? null;
+                $imgBack  = $images[1] ?? null;
 
                 return [
                     'id'             => $p->id,
@@ -35,7 +36,7 @@ class ProductController extends Controller
                     'badge'          => null,
                     'image'          => $imgFront,
                     'image_belakang' => $imgBack,
-                    'images'         => array_map(fn($img) => asset('storage/' . $img), $images),
+                    'images'         => $images,
                     'kerah'          => $p->kerah,
                     'bahan'          => $p->bahan,
                     'jenis_potongan' => $p->jenis_potongan,
@@ -68,7 +69,7 @@ class ProductController extends Controller
             $images = $legacy;
         }
 
-        $productImages    = array_map(fn($img) => asset('storage/' . $img), $images);
+        $productImages    = array_values(array_filter(array_map([$this, 'formatImageUrl'], $images)));
         $imageUrl         = $productImages[0] ?? null;
         $imageBelakangUrl = $productImages[1] ?? null;
 
@@ -150,5 +151,20 @@ class ProductController extends Controller
             'minQty', 'wishlisted', 'avgRating', 'ratingCount', 'userRating', 'reviews',
             'fullStars', 'halfStar', 'emptyStars', 'referensiUkuranUrl', 'attributesSchema'
         ));
+    }
+
+    private function formatImageUrl(?string $img): ?string
+    {
+        if (empty($img)) {
+            return null;
+        }
+        if (str_starts_with($img, 'http://') || str_starts_with($img, 'https://') || str_starts_with($img, 'data:')) {
+            return $img;
+        }
+        $clean = ltrim($img, '/');
+        if (str_starts_with($clean, 'storage/')) {
+            $clean = substr($clean, 8);
+        }
+        return asset('storage/' . $clean);
     }
 }

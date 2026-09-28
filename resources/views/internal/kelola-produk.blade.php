@@ -412,7 +412,15 @@ function kelolaProdukApp() {
                     pond.setOptions({
                         server: {
                             load: (source, load, error, progress, abort, headers) => {
-                                fetch(source)
+                                let requestUrl = source;
+                                if (!requestUrl.startsWith('http://') && !requestUrl.startsWith('https://') && !requestUrl.startsWith('data:')) {
+                                    let clean = requestUrl.replace(/^\/+/, '');
+                                    if (!clean.startsWith('storage/')) {
+                                        clean = 'storage/' + clean;
+                                    }
+                                    requestUrl = '/' + clean;
+                                }
+                                fetch(requestUrl)
                                     .then(res => {
                                         if (!res.ok) throw new Error('Gagal memuat gambar');
                                         return res.blob();
@@ -428,7 +436,21 @@ function kelolaProdukApp() {
                     });
                     pond.removeFiles();
                     (product.images || []).forEach(function(url) {
-                        pond.addFile(url).catch(function() {});
+                        if (!url) return;
+                        let targetUrl = url;
+                        if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://') && !targetUrl.startsWith('data:')) {
+                            let clean = targetUrl.replace(/^\/+/, '');
+                            if (!clean.startsWith('storage/')) {
+                                if (!clean.startsWith('products/')) {
+                                    clean = 'products/' + clean;
+                                }
+                                clean = 'storage/' + clean;
+                            }
+                            targetUrl = '/' + clean;
+                        }
+                        pond.addFile(targetUrl, {
+                            type: 'local'
+                        }).catch(function() {});
                     });
                 }
             });

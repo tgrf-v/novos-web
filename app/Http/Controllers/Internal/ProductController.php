@@ -55,7 +55,7 @@ class ProductController extends Controller
                     'category_id'    => $product->category_id,
                     'price'          => (int) $product->price,
                     'description'    => $product->description ?? '',
-                    'images'         => array_map(fn($img) => asset('storage/' . $img), $images),
+                    'images'         => array_values(array_filter(array_map([$this, 'formatImageUrl'], $images))),
                     'kerah'          => $product->kerah,
                     'bahan'          => $product->bahan,
                     'jenis_potongan' => $product->jenis_potongan,
@@ -83,7 +83,7 @@ class ProductController extends Controller
 
         $product = Product::create($data);
 
-        $productImages = array_map(fn($img) => asset('storage/' . $img), $product->images ?? []);
+        $productImages = array_values(array_filter(array_map([$this, 'formatImageUrl'], $product->images ?? [])));
 
         return response()->json([
             'success' => true,
@@ -140,6 +140,9 @@ class ProductController extends Controller
                     $clean = substr($clean, 8);
                 }
                 if (!empty($clean)) {
+                    if (!str_starts_with($clean, 'products/') && !str_contains($clean, '/')) {
+                        $clean = 'products/' . $clean;
+                    }
                     $existingImages[] = $clean;
                 }
             }
@@ -162,7 +165,7 @@ class ProductController extends Controller
 
         $product->update($data);
 
-        $productImages = array_map(fn($img) => asset('storage/' . $img), $product->images ?? []);
+        $productImages = array_values(array_filter(array_map([$this, 'formatImageUrl'], $product->images ?? [])));
 
         return response()->json([
             'success' => true,
@@ -298,5 +301,20 @@ class ProductController extends Controller
             'success' => true,
             'message' => 'Referensi berhasil diperbarui'
         ]);
+    }
+
+    private function formatImageUrl(?string $img): ?string
+    {
+        if (empty($img)) {
+            return null;
+        }
+        if (str_starts_with($img, 'http://') || str_starts_with($img, 'https://') || str_starts_with($img, 'data:')) {
+            return $img;
+        }
+        $clean = ltrim($img, '/');
+        if (str_starts_with($clean, 'storage/')) {
+            $clean = substr($clean, 8);
+        }
+        return asset('storage/' . $clean);
     }
 }
